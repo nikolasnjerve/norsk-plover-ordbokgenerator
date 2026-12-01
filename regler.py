@@ -44,6 +44,11 @@ VOKALER = {
     "ei": ["AEU"], "ai": ["AOEU"], "au": ["AOU"], "øy": ["OEU"], "oj": ["AOE"],
 }
 
+# Bokstavgrupper uten automatisk konfliktløsning. Hvis et ord med en slik gruppe
+# kolliderer med et annet ord, beholder det vanligste ordet slaget, og det andre
+# havner under «Må løses manuelt» i rapporten i stedet for å få en reserve.
+MANUELL_KONFLIKT = ["lm"]
+
 # Vikeplikt (gjelder forlyd, venstre side): når disse bokstavene skrives med disse tastene, viker ordet for
 # ethvert annet ord som har det samme slaget som førstevalg (uansett frekvens).
 # Ordet går da videre til neste alternativ i tabellen.
@@ -71,6 +76,7 @@ UTLYD = {
     "v": ["F"],            # ANTATT (som i engelsk Plover)
     "lp": ["*PL"],                # hjelp = SKVR*EPL, hjalp = SKVRA*PL
     "lj": ["PBLG"],               # som j: detalj = TKE/TAPBLG
+    "lm": ["*PL"],                # film = TP*EUPL (konflikter løses manuelt, se MANUELL_KONFLIKT)
     "k": ["BG"], "m": ["PL"], "ng": ["PB"], "sj": ["RB"], "kj": ["FP"],
     "rv": ["FRB"], "nk": ["FRPB"], "j": ["PBLG"],
     "sk": ["BGS"], "x": ["BGS"],  # sex = SEBGS (som seks)

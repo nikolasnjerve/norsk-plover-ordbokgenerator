@@ -81,14 +81,14 @@ def koder_klynge(klynge, tabell, side, navn="", _memo={}):
     if nokkel in _memo:
         return _memo[nokkel]
     if klynge == "":
-        return [(frozenset(), 0, 0, False)]
+        return [(frozenset(), 0, 0, False, False)]
     resultat = {}
 
-    def gaa(rest, keys, sist_maks, brudd, alt, vik=False):
+    def gaa(rest, keys, sist_maks, brudd, alt, vik=False, manuell=False):
         if not rest:
             gammel = resultat.get(keys)
-            if gammel is None or (brudd, alt, vik) < gammel:
-                resultat[keys] = (brudd, alt, vik)
+            if gammel is None or (brudd, alt, vik, manuell) < gammel:
+                resultat[keys] = (brudd, alt, vik, manuell)
             return
         for lengde in range(min(4, len(rest)), 0, -1):
             bit = rest[:lengde]
@@ -106,10 +106,11 @@ def koder_klynge(klynge, tabell, side, navn="", _memo={}):
                 ny_vik = vik or (side == "V" and (bit, streng) in R.VIKEPLIKT)  # gjelder forlyd
                 # en vikepliktig skrivemåte regnes ikke som 'alternativ'
                 ny_alt = alt + alt_nr - (1 if alt_nr and side == "V" and (bit, tabell[bit][0]) in R.VIKEPLIKT else 0)
-                gaa(rest[lengde:], keys | k, max(sist_maks, max(k_uten)), nytt_brudd, ny_alt, ny_vik)
+                ny_manuell = manuell or bit in R.MANUELL_KONFLIKT
+                gaa(rest[lengde:], keys | k, max(sist_maks, max(k_uten)), nytt_brudd, ny_alt, ny_vik, ny_manuell)
 
     gaa(klynge, frozenset(), -1, 0, 0)
-    ut = sorted(((k, b, a, v) for k, (b, a, v) in resultat.items()), key=lambda x: (x[1], x[2], len(x[0])))
+    ut = sorted(((k, b, a, v, m) for k, (b, a, v, m) in resultat.items()), key=lambda x: (x[1], x[2], len(x[0])))
     _memo[nokkel] = ut
     return ut
 
@@ -174,7 +175,7 @@ def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=Fal
         u_alt = koder_klynge(kollaps_dobbel(utlyd), UTLYD_SLUTT, "H", "slutt")
     else:
         u_alt = koder_klynge(kollaps_dobbel(utlyd), R.UTLYD, "H")
-    for (fk, fb, fa, fv), (vk, vh, vs), (uk, ub, ua, uv) in product(f_alt, vokal_valg(nukleus), u_alt):
+    for (fk, fb, fa, fv, fm), (vk, vh, vs), (uk, ub, ua, uv, um) in product(f_alt, vokal_valg(nukleus), u_alt):
         hoyre = uk | vh
         if (uk & vh) or (hoyre & ekstra_utlyd) or (uk & vk) or (fk & (uk | vk)):
             continue
@@ -186,6 +187,8 @@ def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=Fal
             merknad.add("y skrevet med -PBLG")
         elif fa + ua or vs:
             merknad.add("alternativ tastekombinasjon")
+        if fm or um:
+            merknad.add("løses manuelt")
         if fv or uv:
             merknad.add("viker")
         ut.append((fk | vk | hoyre | ekstra_utlyd, straff, frozenset(merknad)))
@@ -323,7 +326,9 @@ def les_ordliste(sti):
 
 def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
     """Lager ordbok fra en ordliste. Oppføringer i 'eksisterende' beholdes og går foran."""
-    ordbok, rapport = {}, {"stjerne": [], "rekkefolge": [], "ingen_plass": [], "kan_ikke_skrives": []}
+    ordbok, rapport = {}, {"stjerne": [], "rekkefolge": [], "ingen_plass": [], "kan_ikke_skrives": [],
+                           "manuell": []}
+    manuelle_slag = set()  # slag som tilhører et ord med en manuell regel (f.eks. lm)
     ordliste = list(dict.fromkeys(ordliste))  # fjern duplikater, behold rekkefølgen
     if eksisterende:
         ordbok.update(eksisterende)
@@ -353,6 +358,9 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
             rapport["kan_ikke_skrives"].append((ord_, "ingen gyldig skrivemåte med reglene"))
             continue
         beste = "/".join(slag_tekst(s) for s in kand[0][0])
+        if beste in ordbok and ordbok[beste] != ord_ and ("løses manuelt" in kand[0][2] or beste in manuelle_slag):
+            rapport["manuell"].append((ord_, beste, ordbok[beste]))
+            continue
         for slag, straff, merknad in kand:
             tekst = "/".join(slag_tekst(s) for s in slag)
             if tekst in ordbok:
@@ -360,9 +368,11 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
             if "viker" in merknad and forstevalg.get(tekst, ord_) != ord_:
                 continue
             ordbok[tekst] = ord_
+            if "løses manuelt" in merknad:
+                manuelle_slag.add(tekst)
             if tekst != beste:
                 rapport["stjerne"].append((ord_, tekst, beste, ordbok.get(beste) or forstevalg.get(beste, "")))
-            andre = sorted(m for m in merknad if m not in ("*", "viker"))
+            andre = sorted(m for m in merknad if m not in ("*", "viker", "løses manuelt"))
             if andre:
                 rapport["rekkefolge"].append((ord_, tekst, ", ".join(andre)))
             break
@@ -436,6 +446,9 @@ def skriv_rapport(sti, ordbok, rapport):
         f.write("\n== Bryter tasterekkefølgen eller bruker alternativ (bør sjekkes) ==\n")
         for o, slag, merk in rapport["rekkefolge"]:
             f.write(f"  {o:20} {slag:25} {merk}\n")
+        f.write("\n== Må løses manuelt (regel uten automatisk reserve, f.eks. lm) ==\n")
+        for o, slag, eier in rapport["manuell"]:
+            f.write(f"  {o:20} {slag:25} (brukes av: {eier})\n")
         f.write("\n== Fant ingen ledig skrivemåte ==\n")
         for o, slag in rapport["ingen_plass"]:
             f.write(f"  {o:20} (ville vært {slag})\n")
@@ -469,6 +482,8 @@ def main():
     print(f"Skrev {len(nye)} ord til {ut}")
     if beskytt:
         print(f"  {len(eksisterende)} slag fra {', '.join(beskytt)} er beskyttet; ord som finnes der er hoppet over")
+    if rapport["manuell"]:
+        print(f"  {len(rapport['manuell'])} konflikter må løses manuelt (se rapporten)")
     print(f"  {len(rapport['stjerne'])} fikk annet slag pga. konflikt, {len(rapport['ingen_plass'])} uten ledig slag, "
           f"{len(rapport['kan_ikke_skrives'])} kunne ikke skrives")
     print(f"  Detaljer: {rapport_sti}")

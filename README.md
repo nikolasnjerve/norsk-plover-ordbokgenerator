@@ -52,7 +52,7 @@ a `A`, o `O`, e `E`, u `U`, i `EU`, y `OEU`, å `AU`, æ `AE`, ø `OU`,
 ei `AEU`, ai `AOEU`, au `AOU`, øy `OEU`, oj `AOE`.
 
 **Høyre side (utlyd):**
-k `BG`, m `PL`, lp `*PL`, n `N`, ng `PB`, sj `RB`, kj `FP`, rv `FRB`, nk `FRPB`, j/lj `PBLG`, sk `BGS`,
+k `BG`, m `PL`, lp/lm `*PL`, n `N`, ng `PB`, sj `RB`, kj `FP`, rv `FRB`, nk `FRPB`, j/lj `PBLG`, sk `BGS`,
 v `F`, c `BG`, z `S`, x `BGS`.
 
 **Sist i ordet:** n skrives `-N` (mann `PHAN`) og ng skrives `-PB` (sang `SAPB`), som inni ord (mange `PHAPB/E`).
@@ -81,6 +81,10 @@ og de andre prøver i denne rekkefølgen:
 3. **`*` i siste stavelse:** tak `TABG`, takk `TA*BG`, jome `SKVRO/PHE`, ljome `SKVRO/PH*E`.
 4. **Andre stavelsesdelinger:** skremme `SKREPL/E`.
 5. **Ekstra slag for dobbel konsonant:** vill `VEUL/-L`.
+
+**Unntak, lm:** Ord med lm (film `TP*EUPL`) får ingen automatisk reserve. Ved konflikt beholder det
+vanligste ordet slaget, og det andre står under «Må løses manuelt» i rapporten. Flere slike grupper
+kan legges i `MANUELL_KONFLIKT` i `regler.py`.
 
 ## Tilpassing i `regler.py`
 

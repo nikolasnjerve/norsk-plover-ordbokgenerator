@@ -9,6 +9,8 @@ Ord i ordboken: 132
   hund                 HUDN                      bryter tasterekkefølgen
   kant                 KATN                      bryter tasterekkefølgen
 
+== Må løses manuelt (regel uten automatisk reserve, f.eks. lm) ==
+
 == Fant ingen ledig skrivemåte ==
 
 == Kan ikke skrives med reglene ==
