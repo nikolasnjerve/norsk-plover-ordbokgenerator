@@ -76,10 +76,8 @@ UTLYD = {
 }
 
 # Utlyd sist i ordet (eller sist foran en endelse). Overstyrer UTLYD der.
-# ng sist i ordet skrives -BG (sang = SABG); -PB er reserve hvis -BG er opptatt (f.eks. av sak).
-# ng inni ord skrives fortsatt -PB (mange = PHAPB/E).
+# (ng skrives -PB både inni og sist i ordet, se UTLYD.)
 UTLYD_ORDSLUTT = {
-    "ng": ["BG", "PB"],
     "n": ["Z"],   # n-endelser skrives -N
 }
 
