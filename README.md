@@ -55,6 +55,9 @@ ei `AEU`, ai `AOEU`, au `AOU`, øy `OEU`, oj `AOE`.
 k `BG`, m `PL`, n `N`, ng `PB`, sj `RB`, kj `FP`, rv `FRB`, nk `FRPB`, j `PBLG`, sk `BGS`,
 v `F`, c `BG`, z `S`, x `BGS`.
 
+**Sist i ordet:** ng skrives `-BG` (sang `SABG`, med `-PB` som reserve hvis `-BG` er opptatt),
+og n skrives `-N` (mann `PHAN`). Inni ord er ng fortsatt `-PB` (mange `PHAPB/E`).
+
 **Endelser** legges i stavelsen foran: -ing `G`, -sjon `GS`, -ksjon `BGS` (spising `SPEUGS`).
 
 **Endelser fra Vipe** brukes når førstevalget er opptatt, før `*`:

@@ -67,10 +67,10 @@ def kollaps_dobbel(s):
     return ut
 
 
-def koder_klynge(klynge, tabell, side, _memo={}):
+def koder_klynge(klynge, tabell, side, navn="", _memo={}):
     """Alle måter å skrive en konsonantklynge på.
     Returnerer liste av (tastesett, rekkefølgebrudd, alternativnummer)."""
-    nokkel = (klynge, side)
+    nokkel = (klynge, side, navn)
     if nokkel in _memo:
         return _memo[nokkel]
     if klynge == "":
@@ -154,11 +154,18 @@ def vokal_valg(nukleus):
     return valg
 
 
-def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset()):
-    """Alle slag for én stavelse: liste av (tastesett, straff)."""
+UTLYD_SLUTT = {**R.UTLYD, **R.UTLYD_ORDSLUTT}
+
+
+def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=False):
+    """Alle slag for én stavelse: liste av (tastesett, straff, merknad).
+    ordslutt: stavelsen står sist i ordet (eller sist foran en endelse)."""
     ut = []
     f_alt = koder_klynge(kollaps_dobbel(forlyd), R.FORLYD, "V")
-    u_alt = koder_klynge(kollaps_dobbel(utlyd), R.UTLYD, "H")
+    if ordslutt:
+        u_alt = koder_klynge(kollaps_dobbel(utlyd), UTLYD_SLUTT, "H", "slutt")
+    else:
+        u_alt = koder_klynge(kollaps_dobbel(utlyd), R.UTLYD, "H")
     for (fk, fb, fa, fv), (vk, vh, vs), (uk, ub, ua, uv) in product(f_alt, vokal_valg(nukleus), u_alt):
         hoyre = uk | vh
         if (uk & vh) or (hoyre & ekstra_utlyd):
@@ -227,8 +234,9 @@ def kandidater(ord_):
             delestraff = sum(len(o[0]) for o in oppdeling)  # foretrekk maksimal forlyd
             per_stavelse = []
             for j, (f, n, u) in enumerate(stavelser):
-                e = ekstra if j == len(stavelser) - 1 else frozenset()
-                alt = stavelse_slag(f, n, u, e)
+                siste = j == len(stavelser) - 1
+                e = ekstra if siste else frozenset()
+                alt = stavelse_slag(f, n, u, e, ordslutt=siste)
                 if not alt:
                     break
                 per_stavelse.append(sorted(alt, key=lambda x: x[1])[:4])

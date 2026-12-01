@@ -75,6 +75,14 @@ UTLYD = {
     "c": ["BG"],
 }
 
+# Utlyd sist i ordet (eller sist foran en endelse). Overstyrer UTLYD der.
+# ng sist i ordet skrives -BG (sang = SABG); -PB er reserve hvis -BG er opptatt (f.eks. av sak).
+# ng inni ord skrives fortsatt -PB (mange = PHAPB/E).
+UTLYD_ORDSLUTT = {
+    "ng": ["BG", "PB"],
+    "n": ["Z"],   # n-endelser skrives -N
+}
+
 # Endelser fra regnearket: førstevalg. Tastene legges i utlyden til stavelsen
 # foran (spising -> SPEUSG). Ved konflikt prøves endelsen også som eget slag (SPEUS/-G).
 ENDELSER = {
