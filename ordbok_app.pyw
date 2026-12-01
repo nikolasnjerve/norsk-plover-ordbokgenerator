@@ -38,6 +38,10 @@ class App:
         self.hoved_sti = os.path.join(MAPPE, "norsk.json")
         self.ordbok = les_json(self.sti)
         self.hoved = les_json(self.hoved_sti)
+        vipe = os.path.join(MAPPE, "vipe_main.json")
+        if os.path.exists(vipe):
+            self.hoved = {**les_json(vipe), **self.hoved}
+            self.hoved_sti += " + vipe_main.json"
         self.endret = False
         self.redigerer = None  # slaget som redigeres, eller None
 
@@ -60,7 +64,7 @@ class App:
         fil.add_command(label="Lagre", accelerator="Ctrl+S", command=self.lagre)
         fil.add_command(label="Lagre som…", command=self.lagre_som)
         fil.add_separator()
-        fil.add_command(label="Velg hovedordbok å sjekke mot…", command=self.velg_hoved)
+        fil.add_command(label="Velg ordbøker å sjekke mot (f.eks. Vipe)…", command=self.velg_hoved)
         fil.add_command(label="Importer ordliste…", command=self.importer)
         fil.add_separator()
         fil.add_command(label="Avslutt", command=self.avslutt)
@@ -365,10 +369,13 @@ class App:
             self.sett_status(f"Åpnet {sti}")
 
     def velg_hoved(self):
-        sti = filedialog.askopenfilename(initialdir=MAPPE, filetypes=[("Plover-ordbok", "*.json")],
-                                         title="Hovedordbok å sjekke konflikter mot")
-        if sti:
-            self.hoved_sti, self.hoved = sti, les_json(sti)
+        stier = filedialog.askopenfilenames(initialdir=MAPPE, filetypes=[("Plover-ordbok", "*.json")],
+                                            title="Ordbøker å sjekke konflikter mot (velg en eller flere)")
+        if stier:
+            self.hoved = {}
+            for sti in reversed(stier):  # den første valgte går foran
+                self.hoved.update(les_json(sti))
+            self.hoved_sti = " + ".join(os.path.basename(s) for s in stier)
             self.oppdater_tittel()
             self.oppdater_liste()
             self.vis_forslag()

@@ -3,7 +3,11 @@
 Norsk stenoordbok-generator for Plover.
 
 Bruk:
-    python3 generator.py ordliste.txt [norsk.json]
+    python3 generator.py ordliste.txt [norsk.json] [--beskytt vipe_main.json ...]
+
+--beskytt: en eksisterende ordbok (kan gis flere ganger). Slagene der blir ikke
+brukt på nytt, og ord som allerede finnes der hoppes over. Den nye ordboken
+inneholder bare de nye ordene, så begge kan ligge i Plover samtidig.
 
 Ordlisten: ett ord per linje, de vanligste først. En linje kan også være
 "ord<mellomrom>antall" (f.eks. fra en frekvensliste); da sorteres etter antall.
@@ -371,17 +375,30 @@ def skriv_rapport(sti, ordbok, rapport):
 
 
 def main():
-    if len(sys.argv) < 2:
+    args = sys.argv[1:]
+    beskytt = []
+    while "--beskytt" in args:
+        i = args.index("--beskytt")
+        beskytt.append(args[i + 1])
+        del args[i:i + 2]
+    if not args:
         print(__doc__)
         sys.exit(1)
-    inn = sys.argv[1]
-    ut = sys.argv[2] if len(sys.argv) > 2 else "norsk.json"
-    ordbok, rapport = lag_ordbok(les_ordliste(inn))
+    inn = args[0]
+    ut = args[1] if len(args) > 1 else "norsk.json"
+    eksisterende = {}
+    for sti in beskytt:
+        with open(sti, encoding="utf-8") as f:
+            eksisterende.update(json.load(f))
+    ordbok, rapport = lag_ordbok(les_ordliste(inn), eksisterende=eksisterende)
+    nye = {s: o for s, o in ordbok.items() if s not in eksisterende}
     with open(ut, "w", encoding="utf-8") as f:
-        json.dump(dict(sorted(ordbok.items())), f, ensure_ascii=False, indent=0)
+        json.dump(dict(sorted(nye.items())), f, ensure_ascii=False, indent=0)
     rapport_sti = os.path.splitext(ut)[0] + "_rapport.txt"
-    skriv_rapport(rapport_sti, ordbok, rapport)
-    print(f"Skrev {len(ordbok)} ord til {ut}")
+    skriv_rapport(rapport_sti, nye, rapport)
+    print(f"Skrev {len(nye)} ord til {ut}")
+    if beskytt:
+        print(f"  {len(eksisterende)} slag fra {', '.join(beskytt)} er beskyttet; ord som finnes der er hoppet over")
     print(f"  {len(rapport['stjerne'])} fikk annet slag pga. konflikt, {len(rapport['ingen_plass'])} uten ledig slag, "
           f"{len(rapport['kan_ikke_skrives'])} kunne ikke skrives")
     print(f"  Detaljer: {rapport_sti}")
