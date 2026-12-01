@@ -29,6 +29,7 @@ V0, M0, H0 = 0, len(R.VENSTRE_TASTER), len(R.VENSTRE_TASTER) + len(R.MIDT_TASTER
 STJERNE = M0 + R.MIDT_TASTER.index("*")
 
 MAKS_KANDIDATER = 40
+LAGREDE_FORSLAG = 15  # forslag per ord som huskes i lag_ordbok (sparer minne på store lister)
 
 
 # ---------------------------------------------------------------- tastesett
@@ -195,7 +196,7 @@ def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=Fal
     return ut
 
 
-@lru_cache(maxsize=100000)
+@lru_cache(maxsize=20000)
 def kandidater(ord_):
     """Alle skrivemåter for et ord, sortert etter straff. Returnerer liste av (slagtuple, straff)."""
     alle = {}
@@ -368,10 +369,12 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
             fremdrift(nr, len(ordliste))
         lav = ord_.lower()
         if all(c in "abcdefghijklmnopqrstuvwxyzæøå" for c in lav):
-            alle_kand[ord_] = kandidater(R.UTTALE.get(lav, lav))
-            for slag, _, merknad in alle_kand[ord_][:1]:
+            # lagres som tekst og bare de første forslagene, for å spare minne på store lister
+            alle_kand[ord_] = tuple(("/".join(slag_tekst(s) for s in slag), merknad)
+                                    for slag, _, merknad in kandidater(R.UTTALE.get(lav, lav))[:LAGREDE_FORSLAG])
+            for tekst, merknad in alle_kand[ord_][:1]:
                 if "viker" not in merknad:
-                    forstevalg.setdefault("/".join(slag_tekst(s) for s in slag), ord_)
+                    forstevalg.setdefault(tekst, ord_)
     for ord_, slag in R.FASTE_SLAG.items():
         ordbok[slag] = ord_
     for ord_ in ordliste:
@@ -390,12 +393,11 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
                 grupper = ", ".join(f"{g} ({p})" for p, g in hindringer(lav)) or "ukjent"
                 rapport["kan_ikke_skrives"].append((ord_, f"ingen regel for {grupper}"))
             continue
-        beste = "/".join(slag_tekst(s) for s in kand[0][0])
-        if beste in ordbok and ordbok[beste] != ord_ and ("løses manuelt" in kand[0][2] or beste in manuelle_slag):
+        beste = kand[0][0]
+        if beste in ordbok and ordbok[beste] != ord_ and ("løses manuelt" in kand[0][1] or beste in manuelle_slag):
             rapport["manuell"].append((ord_, beste, ordbok[beste]))
             continue
-        for slag, straff, merknad in kand:
-            tekst = "/".join(slag_tekst(s) for s in slag)
+        for tekst, merknad in kand:
             if tekst in ordbok:
                 continue
             if "viker" in merknad and forstevalg.get(tekst, ord_) != ord_:
@@ -410,7 +412,7 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
                 rapport["rekkefolge"].append((ord_, tekst, ", ".join(andre)))
             break
         else:
-            rapport["ingen_plass"].append((ord_, "/".join(slag_tekst(s) for s in kand[0][0])))
+            rapport["ingen_plass"].append((ord_, beste))
     return ordbok, rapport
 
 
