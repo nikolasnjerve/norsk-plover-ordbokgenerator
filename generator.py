@@ -302,6 +302,33 @@ def kandidater(ord_):
     return tuple(sorted(((s, st, m) for s, (st, m) in alle.items()), key=lambda x: x[1])[:MAKS_KANDIDATER])
 
 
+def hindringer(ord_):
+    """Konsonantgruppene som gjør at reglene ikke kan skrive ordet: liste av (plassering, gruppe)."""
+    deler = segmenter(ord_)
+    klynger = deler[0::2]
+    ok_f = lambda k: bool(koder_klynge(kollaps_dobbel(k), R.FORLYD, "V"))
+    ok_u = lambda k: bool(koder_klynge(kollaps_dobbel(k), R.UTLYD, "H"))
+    ok_slutt = lambda k: bool(koder_klynge(kollaps_dobbel(k), UTLYD_SLUTT, "H", "slutt"))
+    ut = []
+    if not ok_f(klynger[0]):
+        ut.append(("først", klynger[0]))
+    if len(klynger) > 1 and not ok_slutt(klynger[-1]):
+        ut.append(("sist", klynger[-1]))
+    for k in klynger[1:-1]:
+        if not any(ok_u(u) and ok_f(f) for u, f in delinger(k)):
+            ut.append(("inni", k))
+    return ut
+
+
+def manuell_kombinasjon(ord_):
+    """Første kombinasjon fra MANUELLE_KOMBINASJONER som stopper ordet, eller None."""
+    for _, gruppe in hindringer(ord_):
+        for komb in R.MANUELLE_KOMBINASJONER:
+            if komb in gruppe:
+                return komb
+    return None
+
+
 # ---------------------------------------------------------------- hovedprogram
 def les_ordliste(sti):
     try:
@@ -327,7 +354,7 @@ def les_ordliste(sti):
 def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
     """Lager ordbok fra en ordliste. Oppføringer i 'eksisterende' beholdes og går foran."""
     ordbok, rapport = {}, {"stjerne": [], "rekkefolge": [], "ingen_plass": [], "kan_ikke_skrives": [],
-                           "manuell": []}
+                           "manuell": [], "manuelt_skrives": []}
     manuelle_slag = set()  # slag som tilhører et ord med en manuell regel (f.eks. lm)
     ordliste = list(dict.fromkeys(ordliste))  # fjern duplikater, behold rekkefølgen
     if eksisterende:
@@ -355,7 +382,13 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
             continue
         kand = alle_kand[ord_]
         if not kand:
-            rapport["kan_ikke_skrives"].append((ord_, "ingen gyldig skrivemåte med reglene"))
+            lav = R.UTTALE.get(ord_.lower(), ord_.lower())
+            komb = manuell_kombinasjon(lav)
+            if komb:
+                rapport["manuelt_skrives"].append((ord_, komb))
+            else:
+                grupper = ", ".join(f"{g} ({p})" for p, g in hindringer(lav)) or "ukjent"
+                rapport["kan_ikke_skrives"].append((ord_, f"ingen regel for {grupper}"))
             continue
         beste = "/".join(slag_tekst(s) for s in kand[0][0])
         if beste in ordbok and ordbok[beste] != ord_ and ("løses manuelt" in kand[0][2] or beste in manuelle_slag):
@@ -449,6 +482,13 @@ def skriv_rapport(sti, ordbok, rapport):
         f.write("\n== Må løses manuelt (regel uten automatisk reserve, f.eks. lm) ==\n")
         for o, slag, eier in rapport["manuell"]:
             f.write(f"  {o:20} {slag:25} (brukes av: {eier})\n")
+        f.write("\n== Må skrives manuelt (bokstavkombinasjoner uten regel) ==\n")
+        grupper = {}
+        for o, komb in rapport["manuelt_skrives"]:
+            grupper.setdefault(komb, []).append(o)
+        for komb in R.MANUELLE_KOMBINASJONER:
+            if komb in grupper:
+                f.write(f"  {komb} ({len(grupper[komb])} ord): {', '.join(grupper[komb])}\n")
         f.write("\n== Fant ingen ledig skrivemåte ==\n")
         for o, slag in rapport["ingen_plass"]:
             f.write(f"  {o:20} (ville vært {slag})\n")
@@ -484,6 +524,8 @@ def main():
         print(f"  {len(eksisterende)} slag fra {', '.join(beskytt)} er beskyttet; ord som finnes der er hoppet over")
     if rapport["manuell"]:
         print(f"  {len(rapport['manuell'])} konflikter må løses manuelt (se rapporten)")
+    if rapport["manuelt_skrives"]:
+        print(f"  {len(rapport['manuelt_skrives'])} ord må skrives manuelt (se rapporten)")
     print(f"  {len(rapport['stjerne'])} fikk annet slag pga. konflikt, {len(rapport['ingen_plass'])} uten ledig slag, "
           f"{len(rapport['kan_ikke_skrives'])} kunne ikke skrives")
     print(f"  Detaljer: {rapport_sti}")

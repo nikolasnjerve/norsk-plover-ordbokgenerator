@@ -86,11 +86,20 @@ og de andre prøver i denne rekkefølgen:
 vanligste ordet slaget, og det andre står under «Må løses manuelt» i rapporten. Flere slike grupper
 kan legges i `MANUELL_KONFLIKT` i `regler.py`.
 
+## Ord som må skrives manuelt
+
+Kombinasjonene mp, gn, dj, fn, spj og pn har ingen regel. Ord med dem (kamp, gni, djup, fnise,
+spjeld, pneumoni) står under «Må skrives manuelt» i rapporten, gruppert etter kombinasjon, og kan
+legges inn i appen. Andre ord reglene ikke klarer, står under «Kan ikke skrives» med bokstavgruppen
+som stopper dem (f.eks. rock: ck sist).
+
 ## Tilpassing i `regler.py`
 
 - `FASTE_SLAG`: egne korte slag (briefs) som går foran alt annet, f.eks. `"i": "*EU"`.
 - `UTTALE`: ord som skrives etter uttale, f.eks. `"quiz": "kvis"`.
 - `VIKEPLIKT`: skrivemåter som viker for andre ord.
+- `MANUELL_KONFLIKT`: bokstavgrupper der konflikter løses manuelt (lm).
+- `MANUELLE_KOMBINASJONER`: bokstavgrupper uten regel, som skrives manuelt.
 - `IKKE_DEL`: bokstavgrupper som ikke deles mellom stavelser.
 
 ## Lisens

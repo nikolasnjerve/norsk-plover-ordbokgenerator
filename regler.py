@@ -49,6 +49,10 @@ VOKALER = {
 # havner under «Må løses manuelt» i rapporten i stedet for å få en reserve.
 MANUELL_KONFLIKT = ["lm"]
 
+# Bokstavkombinasjoner uten regel, som skrives manuelt (f.eks. i appen).
+# Ord med disse havner under «Må skrives manuelt» i rapporten, gruppert etter kombinasjon.
+MANUELLE_KOMBINASJONER = ["mp", "gn", "dj", "fn", "spj", "pn"]
+
 # Vikeplikt (gjelder forlyd, venstre side): når disse bokstavene skrives med disse tastene, viker ordet for
 # ethvert annet ord som har det samme slaget som førstevalg (uansett frekvens).
 # Ordet går da videre til neste alternativ i tabellen.

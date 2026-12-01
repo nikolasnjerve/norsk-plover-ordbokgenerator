@@ -459,7 +459,8 @@ class App:
                                 f"La til {len(nye)} ord.\n\n"
                                 f"Fikk annet slag pga. konflikt: {len(rapport['stjerne'])}\n"
                                 f"Uten ledig slag: {len(rapport['ingen_plass'])}\n"
-                                f"Må løses manuelt (f.eks. lm): {len(rapport.get('manuell', []))}\n"
+                                f"Konflikter som må løses manuelt (f.eks. lm): {len(rapport.get('manuell', []))}\n"
+                                f"Ord som må skrives manuelt (mp, gn, dj …): {len(rapport.get('manuelt_skrives', []))}\n"
                                 f"Kunne ikke skrives med reglene: {len(rapport['kan_ikke_skrives'])}\n\n"
                                 f"Husk å lagre (Ctrl+S).")
 

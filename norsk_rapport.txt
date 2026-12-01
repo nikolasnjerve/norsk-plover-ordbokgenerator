@@ -11,6 +11,8 @@ Ord i ordboken: 132
 
 == Må løses manuelt (regel uten automatisk reserve, f.eks. lm) ==
 
+== Må skrives manuelt (bokstavkombinasjoner uten regel) ==
+
 == Fant ingen ledig skrivemåte ==
 
 == Kan ikke skrives med reglene ==
