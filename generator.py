@@ -220,6 +220,7 @@ def kandidater(ord_):
         varianter.append((stamme, frozenset(), (keys,), 600, merk | {"endelse som eget slag"}))
 
     for stamme, ekstra, tillegg, grunnstraff, endelse_merknad in varianter:
+        funnet = []  # (slag, straff, merknad, delestraff) for denne varianten
         deler = segmenter(stamme)
         vokaler = deler[1::2]
         klynger = deler[0::2]
@@ -252,7 +253,15 @@ def kandidater(ord_):
                 for kombo in product(*per_stavelse):
                     slag = tuple(k for k, _, _ in kombo) + tillegg
                     straff = 10 * len(slag) + sum(s for _, s, _ in kombo) + delestraff + grunnstraff
-                    legg_til(slag, straff, endelse_merknad.union(*(m for _, _, m in kombo)))
+                    funnet.append((slag, straff, endelse_merknad.union(*(m for _, _, m in kombo)), oppdeling))
+        # Bare den beste stavelsesdelingen (lavest straff) er førstevalg; andre delinger kommer etter *.
+        if funnet:
+            beste_deling = min(funnet, key=lambda x: x[1])[3]
+            for slag, straff, merknad, d in funnet:
+                if d != beste_deling:
+                    legg_til(slag, straff + 1500, merknad | {"annen stavelsesdeling"})
+                else:
+                    legg_til(slag, straff, merknad)
 
     # Forstavelser fra Vipe: forstavelsens slag + resten av ordet etter reglene.
     for forstavelse, slagliste in R.FORSTAVELSER_ALTERNATIV.items():

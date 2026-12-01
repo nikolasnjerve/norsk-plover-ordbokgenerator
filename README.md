@@ -71,13 +71,16 @@ Med `VIPE_SOM_FORSTEVALG = True` i `regler.py` vinner i stedet den korteste skri
 
 ## Konflikter
 
-Når flere ord får samme slag, avgjør rekkefølgen i ordlisten. Det vanligste ordet får slaget.
+Når flere ord får samme slag, avgjør rekkefølgen i ordlisten. Det vanligste ordet får slaget,
+og de andre prøver i denne rekkefølgen:
 
-1. Først prøves endelsene som reserve (se over), og deretter får det sjeldneste ordet `*` i siste stavelse: tak `TABG`, takk `TA*BG`.
-2. Er også `*`-varianten tatt, får et ord med dobbel konsonant et ekstra slag: vill `VEUL/-L`.
-3. y kan skrives med `-PBLG` i stedet for `OEU`: bøy `PVOEU`, by `PV-PBLG`.
-4. **Vikeplikt:** fj skrives `TPH` og z skrives `S`, men de viker alltid for ord som har slaget som førstevalg.
-   Da brukes `STKPVR` for fj og `STKPV` for z: fjes `STKPVRES` (nes `TPHES`), zoo `STKPVO` (so `SO`).
+1. **Egne reserver i reglene:** y med `-PBLG` (bøy `PVOEU`, by `PV-PBLG`), og vikeplikt for fj og z.
+   fj skrives `TPH` og z skrives `S`, men de viker alltid for ord som har slaget som førstevalg, og bruker da
+   `STKPVR` og `STKPV`: fjes `STKPVRES` (nes `TPHES`), zoo `STKPVO` (so `SO`).
+2. **Endelser og forstavelser fra Vipe:** lønner `HROURN` eller `HROUN/-R`, arbeidsplass `ARBS/PHRAS`.
+3. **`*` i siste stavelse:** tak `TABG`, takk `TA*BG`, jome `SKVRO/PHE`, ljome `SKVRO/PH*E`.
+4. **Andre stavelsesdelinger:** skremme `SKREPL/E`.
+5. **Ekstra slag for dobbel konsonant:** vill `VEUL/-L`.
 
 ## Tilpassing i `regler.py`
 
