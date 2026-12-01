@@ -62,6 +62,11 @@ v `F`, c `BG`, z `S`, x `BGS`.
 -isk `*EUBGS`, -ist `*EUTS`, -te `T*E`, -ing `*EUPB`. Endelser med bare høyre side kan bakes inn
 i siste slag eller skrives som eget slag: lønner `HROURN` eller `HROUN/-R`.
 
+**Forstavelser fra Vipe** (119 stk., f.eks. u- `*U`, mis- `PH*EUS`, gjen- `SKVR*EN`, arbeids- `ARBS`,
+sikkerhets- `SEUBG/HETS`) brukes også som reserve. Resten av ordet skrives etter reglene:
+arbeidsplass `AR/PVAEUD/SPHRAS`, eller `ARBS/PHRAS` hvis førstevalget er opptatt.
+Med `VIPE_SOM_FORSTEVALG = True` i `regler.py` vinner i stedet den korteste skrivemåten.
+
 ## Konflikter
 
 Når flere ord får samme slag, avgjør rekkefølgen i ordlisten. Det vanligste ordet får slaget.

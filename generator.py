@@ -19,6 +19,7 @@ Lager:
 import json
 import os
 import sys
+from functools import lru_cache
 from itertools import product
 
 import regler as R
@@ -176,6 +177,7 @@ def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset()):
     return ut
 
 
+@lru_cache(maxsize=100000)
 def kandidater(ord_):
     """Alle skrivemåter for et ord, sortert etter straff. Returnerer liste av (slagtuple, straff)."""
     alle = {}
@@ -197,7 +199,7 @@ def kandidater(ord_):
             continue
         keys = tolket[0]
         merk = frozenset() if forstevalg else frozenset({"endelse fra Vipe"})
-        reserve = 0 if forstevalg else 600
+        reserve = 0 if (forstevalg or R.VIPE_SOM_FORSTEVALG) else 600
         if all(k >= H0 for k in keys):  # bare høyre side: kan bakes inn i siste slag
             varianter.insert(0, (stamme, keys, (), reserve, merk))
         varianter.append((stamme, frozenset(), (keys,), 600, merk | {"endelse som eget slag"}))
@@ -236,10 +238,24 @@ def kandidater(ord_):
                     straff = 10 * len(slag) + sum(s for _, s, _ in kombo) + delestraff + grunnstraff
                     legg_til(slag, straff, endelse_merknad.union(*(m for _, _, m in kombo)))
 
-    # Endelser er første reserve: rett etter førstevalget, foran andre varianter.
-    ENDELSE = {"endelse fra Vipe", "endelse som eget slag"}
+    # Forstavelser fra Vipe: forstavelsens slag + resten av ordet etter reglene.
+    for forstavelse, slagliste in R.FORSTAVELSER_ALTERNATIV.items():
+        rest = ord_[len(forstavelse):]
+        if not ord_.startswith(forstavelse) or len(rest) < 2 or not any(c in R.VOKALBOKSTAVER for c in rest):
+            continue
+        for alt_nr, tekst in enumerate(slagliste):
+            foran = tolk_slag(tekst)
+            if not foran:
+                continue
+            for slag, straff, merknad in [k for k in kandidater(rest) if k[1] < 1000][:3]:
+                reserve = 0 if R.VIPE_SOM_FORSTEVALG else 600
+                legg_til(tuple(foran) + slag, straff + 10 * len(foran) + alt_nr + reserve,
+                         merknad | {"forstavelse fra Vipe"})
+
+    # Endelser og forstavelser er første reserve: rett etter førstevalget, foran andre varianter.
+    ENDELSE = {"endelse fra Vipe", "endelse som eget slag", "forstavelse fra Vipe"}
     vanlige = [st for st, m in alle.values() if not (m & ENDELSE)]
-    if vanlige:
+    if vanlige and not R.VIPE_SOM_FORSTEVALG:
         beste = min(vanlige)
         for slag, (straff, merknad) in list(alle.items()):
             if merknad & ENDELSE and straff >= beste:
@@ -255,7 +271,7 @@ def kandidater(ord_):
             legg_til(slag[:-1] + (slag[-1] | {STJERNE},), straff + 1000, merknad | {"*"})
         if ekstra_slag:
             legg_til(slag + (ekstra_slag,), straff + 2000, merknad | {"*"})
-    return sorted(((s, st, m) for s, (st, m) in alle.items()), key=lambda x: x[1])[:MAKS_KANDIDATER]
+    return tuple(sorted(((s, st, m) for s, (st, m) in alle.items()), key=lambda x: x[1])[:MAKS_KANDIDATER])
 
 
 # ---------------------------------------------------------------- hovedprogram
