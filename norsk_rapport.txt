@@ -2,12 +2,12 @@ Ord i ordboken: 132
 
 == Fikk et annet slag fordi et vanligere ord hadde førstevalget ==
   takk                 TA*BG                     (TABG = tak)
-  man                  PHA*Z                     (PHAZ = mann)
+  man                  PHA*N                     (PHAN = mann)
 
 == Bryter tasterekkefølgen eller bruker alternativ (bør sjekkes) ==
-  godt                 TKPWOTD                   bryter tasterekkefølgen
-  hund                 HUDZ                      bryter tasterekkefølgen
-  kant                 KATZ                      bryter tasterekkefølgen
+  godt                 TKPVOTD                   bryter tasterekkefølgen
+  hund                 HUDN                      bryter tasterekkefølgen
+  kant                 KATN                      bryter tasterekkefølgen
 
 == Fant ingen ledig skrivemåte ==
 

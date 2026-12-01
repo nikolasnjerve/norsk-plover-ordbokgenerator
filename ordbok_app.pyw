@@ -108,8 +108,9 @@ class App:
         self.legg_knapp.pack(side="left")
         ttk.Button(knapper, text="Tøm", command=self.tom_skjema).pack(side="left", padx=6)
 
-        ttk.Label(v, text="Tips: V og N kan skrives som V og N.\n"
-                          "Ordboken lagrer dem som W og Z, slik Plover vil ha det.",
+        ttk.Label(v, text="Tips: Du kan skrive V/N eller W/Z, og bindestreker\n"
+                          "mellom tastene (S-T-H). Ordboken lagres med "
+                          + ("V og N (Vipe)." if G.R.BRUK_NORSKE_TASTENAVN else "W og Z."),
                   foreground="#666").grid(row=8, column=0, sticky="w", pady=(16, 0))
 
         # --- høyre: ordboken

@@ -3,16 +3,19 @@
 Norske stenoregler (basert på Steno_bokstaver_norsk.xlsx).
 
 Tastatur (fysisk):  venstre  S T K P V H R   |  A O * E U  |  høyre  F R P B L G T S D N
-I Plover-ordboken skrives V som W og N som Z (standard engelsk Plover-system),
-slik at ordboken virker uten et eget tillegg. Sett BRUK_NORSKE_TASTENAVN = True
-for å skrive V og N i stedet (krever et eget Plover-system).
+Ordboken skrives med V og N, slik Plover-systemet Vipe (plover_vipe) bruker dem.
+Sett BRUK_NORSKE_TASTENAVN = False for å skrive W og Z i stedet
+(standard engelsk Plover-system).
+
+Tabellene under bruker de engelske navnene W og Z internt; V og N settes inn
+når ordboken skrives.
 
 Endre tabellene under for å justere teorien. Flere alternativer for samme
 bokstav(er) er lov: generatoren prøver dem i rekkefølgen de står.
 Merket med  # ANTATT  = ikke i regnearket, valgt av Claude.
 """
 
-BRUK_NORSKE_TASTENAVN = False
+BRUK_NORSKE_TASTENAVN = True
 
 VENSTRE_TASTER = "STKPWHR"
 MIDT_TASTER = "AO*EU"

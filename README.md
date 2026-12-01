@@ -22,7 +22,7 @@ python3 generator.py ordliste.txt norsk.json
 Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den trenger ingen ekstra pakker.
 
 - Skriv et ord, så viser appen forslag fra reglene og om slaget er ledig.
-- Du kan velge et forslag eller skrive slaget selv. Begge skrivemåtene virker: `VEU-L/-L` og `WEUL/-L`.
+- Du kan velge et forslag eller skrive slaget selv, med V/N eller W/Z og gjerne bindestreker mellom tastene (`VEU-L/-L`, `S-T-H`).
 - Ordene lagres i `egne_ord.json`. Appen sjekker konflikter mot `norsk.json`.
 - *Fil → Importer ordliste…* legger til mange ord på én gang med første ledige slag.
 
@@ -36,7 +36,9 @@ Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne
 | Vokaler | `A O * E U` |
 | Høyre | `F R P B L G T S D N` |
 
-I ordboken skrives V som `W` og N som `Z`, fordi det er navnene i Plovers standard tastatursystem.
+Ordboken bruker de norske tastenavnene V og N. Det krever at Plover bruker systemet
+[Vipe](https://github.com/nikolasnjerve/Plover__Vipe) (*Configure → System → Vipe*).
+Vil du ha W og Z for det engelske standardsystemet, setter du `BRUK_NORSKE_TASTENAVN = False` i `regler.py`.
 
 ## Teorien kort
 
