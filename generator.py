@@ -1,0 +1,334 @@
+# -*- coding: utf-8 -*-
+"""
+Norsk stenoordbok-generator for Plover.
+
+Bruk:
+    python3 generator.py ordliste.txt [norsk.json]
+
+Ordlisten: ett ord per linje, de vanligste først. En linje kan også være
+"ord<mellomrom>antall" (f.eks. fra en frekvensliste); da sorteres etter antall.
+
+Lager:
+    norsk.json          ordboken som legges inn i Plover
+    norsk_rapport.txt   ord som fikk *-variant, brøt tasterekkefølgen eller ikke kunne skrives
+"""
+import json
+import os
+import sys
+from itertools import product
+
+import regler as R
+
+ALLE_TASTER = R.VENSTRE_TASTER + R.MIDT_TASTER + R.HOYRE_TASTER  # 22 taster
+V0, M0, H0 = 0, len(R.VENSTRE_TASTER), len(R.VENSTRE_TASTER) + len(R.MIDT_TASTER)
+STJERNE = M0 + R.MIDT_TASTER.index("*")
+
+MAKS_KANDIDATER = 40
+
+
+# ---------------------------------------------------------------- tastesett
+def taster(streng, side):
+    """'TKPW' + side -> frozenset med tasteindekser."""
+    start, rad = {"V": (V0, R.VENSTRE_TASTER), "M": (M0, R.MIDT_TASTER), "H": (H0, R.HOYRE_TASTER)}[side]
+    ut, pos = set(), 0
+    for bokstav in streng:
+        i = rad.index(bokstav, pos)  # tastene må stå i stenorekkefølge
+        ut.add(start + i)
+        pos = i + 1
+    return frozenset(ut)
+
+
+def slag_tekst(keys):
+    """frozenset -> Plover-notasjon, f.eks. 'TKOG' eller 'PW-PBLG'."""
+    v = "".join(ALLE_TASTER[i] for i in sorted(keys) if i < M0)
+    m = "".join(ALLE_TASTER[i] for i in sorted(keys) if M0 <= i < H0)
+    h = "".join(ALLE_TASTER[i] for i in sorted(keys) if i >= H0)
+    if R.BRUK_NORSKE_TASTENAVN:
+        v = v.replace("W", "V")
+        h = h.replace("Z", "N")
+    if not m and h:
+        return v + "-" + h
+    return v + m + h
+
+
+# ---------------------------------------------------------------- konsonanter
+def kollaps_dobbel(s):
+    if not R.DOBBEL_KONSONANT_SOM_ENKEL:
+        return s
+    ut = ""
+    for c in s:
+        if not ut or ut[-1] != c:
+            ut += c
+    return ut
+
+
+def koder_klynge(klynge, tabell, side, _memo={}):
+    """Alle måter å skrive en konsonantklynge på.
+    Returnerer liste av (tastesett, rekkefølgebrudd, alternativnummer)."""
+    nokkel = (klynge, side)
+    if nokkel in _memo:
+        return _memo[nokkel]
+    if klynge == "":
+        return [(frozenset(), 0, 0, False)]
+    resultat = {}
+
+    def gaa(rest, keys, sist_maks, brudd, alt, vik=False):
+        if not rest:
+            gammel = resultat.get(keys)
+            if gammel is None or (brudd, alt, vik) < gammel:
+                resultat[keys] = (brudd, alt, vik)
+            return
+        for lengde in range(min(4, len(rest)), 0, -1):
+            bit = rest[:lengde]
+            if bit not in tabell:
+                continue
+            # bokstavgrupper i tabellen skrives alltid samlet (hv, fj, skj, ng ...)
+            if any(rest[:l] in tabell for l in range(lengde + 1, min(4, len(rest)) + 1)):
+                continue
+            for alt_nr, streng in enumerate(tabell.get(bit, [])):
+                k = taster(streng, side)
+                if k & keys:
+                    continue  # samme tast to ganger går ikke
+                nytt_brudd = brudd + (1 if min(k) < sist_maks else 0)
+                ny_vik = vik or (side == "V" and (bit, streng) in R.VIKEPLIKT)  # gjelder forlyd
+                # en vikepliktig skrivemåte regnes ikke som 'alternativ'
+                ny_alt = alt + alt_nr - (1 if alt_nr and side == "V" and (bit, tabell[bit][0]) in R.VIKEPLIKT else 0)
+                gaa(rest[lengde:], keys | k, max(sist_maks, max(k)), nytt_brudd, ny_alt, ny_vik)
+
+    gaa(klynge, frozenset(), -1, 0, 0)
+    ut = sorted(((k, b, a, v) for k, (b, a, v) in resultat.items()), key=lambda x: (x[1], x[2], len(x[0])))
+    _memo[nokkel] = ut
+    return ut
+
+
+# ---------------------------------------------------------------- stavelser
+LANGE_VOKALER = sorted((v for v in R.VOKALER if len(v) > 1), key=len, reverse=True)
+
+
+def segmenter(ord_):
+    """'skjorte' -> ['skj', 'o', 'rt', 'e', ''] : konsonant, vokal, konsonant, ..., konsonant."""
+    deler, kons, i = [], "", 0
+    while i < len(ord_):
+        treff = None
+        for lv in LANGE_VOKALER:
+            if ord_.startswith(lv, i) and lv[0] in R.VOKALBOKSTAVER:
+                # 'oj' bare som diftong når j ikke står foran en vokal
+                if lv[-1] not in R.VOKALBOKSTAVER and i + len(lv) < len(ord_) and ord_[i + len(lv)] in R.VOKALBOKSTAVER:
+                    continue
+                treff = lv
+                break
+        if treff is None and ord_[i] in R.VOKALBOKSTAVER:
+            treff = ord_[i]
+        if treff:
+            deler += [kons, treff]
+            kons = ""
+            i += len(treff)
+        else:
+            kons += ord_[i]
+            i += 1
+    deler.append(kons)
+    return deler
+
+
+def delinger(klynge):
+    """Mulige oppdelinger av konsonanter mellom to vokaler, flest i forlyden først."""
+    k = kollaps_dobbel(klynge)
+    ut = []
+    for i in range(len(k) + 1):  # i = antall bokstaver i utlyden
+        if any(k.find(g) != -1 and k.find(g) < i < k.find(g) + len(g) for g in R.IKKE_DEL):
+            continue
+        ut.append((k[:i], k[i:]))
+    return ut  # i=0 betyr alt i forlyden (maksimal forlyd)
+
+
+def vokal_valg(nukleus):
+    """Liste av (vokaltaster, ekstra høyretaster, straff)."""
+    valg = [(taster(s, "M"), frozenset(), i) for i, s in enumerate(R.VOKALER[nukleus])]
+    if nukleus == "y":
+        valg.append((frozenset(), taster(R.Y_RESERVE, "H"), 5))
+    return valg
+
+
+def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset()):
+    """Alle slag for én stavelse: liste av (tastesett, straff)."""
+    ut = []
+    f_alt = koder_klynge(kollaps_dobbel(forlyd), R.FORLYD, "V")
+    u_alt = koder_klynge(kollaps_dobbel(utlyd), R.UTLYD, "H")
+    for (fk, fb, fa, fv), (vk, vh, vs), (uk, ub, ua, uv) in product(f_alt, vokal_valg(nukleus), u_alt):
+        hoyre = uk | vh
+        if (uk & vh) or (hoyre & ekstra_utlyd):
+            continue
+        straff = 3 * (fb + ub) + 2 * (fa + ua) + vs + (2 if vh else 0)
+        merknad = set()
+        if fb + ub:
+            merknad.add("bryter tasterekkefølgen")
+        if vh:
+            merknad.add("y skrevet med -PBLG")
+        elif fa + ua or vs:
+            merknad.add("alternativ tastekombinasjon")
+        if fv or uv:
+            merknad.add("viker")
+        ut.append((fk | vk | hoyre | ekstra_utlyd, straff, frozenset(merknad)))
+    return ut
+
+
+def kandidater(ord_):
+    """Alle skrivemåter for et ord, sortert etter straff. Returnerer liste av (slagtuple, straff)."""
+    alle = {}
+
+    def legg_til(slag, straff, merknad):
+        if slag not in alle or straff < alle[slag][0]:
+            alle[slag] = (straff, merknad)
+
+    varianter = [(ord_, frozenset(), 0)]
+    for endelse, streng in R.ENDELSER.items():
+        if ord_.endswith(endelse) and any(c in R.VOKALBOKSTAVER for c in ord_[: -len(endelse)]):
+            varianter.insert(0, (ord_[: -len(endelse)], taster(streng, "H"), 0))
+
+    for stamme, ekstra, grunnstraff in varianter:
+        deler = segmenter(stamme)
+        vokaler = deler[1::2]
+        klynger = deler[0::2]
+        if not vokaler:
+            continue
+        # klynger[0] = forlyd i første stavelse, klynger[-1] = utlyd i siste
+        mellom = [delinger(k) for k in klynger[1:-1]]
+        for valg_nr, oppdeling in enumerate(product(*mellom)):
+            if valg_nr > 30:
+                break
+            stavelser = []
+            forlyd = klynger[0]
+            for i, nuk in enumerate(vokaler):
+                if i < len(oppdeling):
+                    utlyd, neste = oppdeling[i]
+                else:
+                    utlyd, neste = klynger[-1], None
+                stavelser.append((forlyd, nuk, utlyd))
+                forlyd = neste
+            delestraff = sum(len(o[0]) for o in oppdeling)  # foretrekk maksimal forlyd
+            per_stavelse = []
+            for j, (f, n, u) in enumerate(stavelser):
+                e = ekstra if j == len(stavelser) - 1 else frozenset()
+                alt = stavelse_slag(f, n, u, e)
+                if not alt:
+                    break
+                per_stavelse.append(sorted(alt, key=lambda x: x[1])[:4])
+            else:
+                for kombo in product(*per_stavelse):
+                    slag = tuple(k for k, _, _ in kombo)
+                    straff = 10 * len(slag) + sum(s for _, s, _ in kombo) + delestraff + grunnstraff
+                    legg_til(slag, straff, frozenset().union(*(m for _, _, m in kombo)))
+
+    # Konfliktvarianter: 1) * i siste stavelse, 2) ekstra slag for dobbel konsonant
+    dobbel = [ord_[i] for i in range(1, len(ord_)) if ord_[i] == ord_[i - 1] and ord_[i] not in R.VOKALBOKSTAVER]
+    ekstra_slag = None
+    if dobbel and dobbel[-1] in R.UTLYD:
+        ekstra_slag = taster(R.UTLYD[dobbel[-1]][0], "H")
+    for slag, (straff, merknad) in list(alle.items()):
+        if STJERNE not in slag[-1]:
+            legg_til(slag[:-1] + (slag[-1] | {STJERNE},), straff + 1000, merknad | {"*"})
+        if ekstra_slag:
+            legg_til(slag + (ekstra_slag,), straff + 2000, merknad | {"*"})
+    return sorted(((s, st, m) for s, (st, m) in alle.items()), key=lambda x: x[1])[:MAKS_KANDIDATER]
+
+
+# ---------------------------------------------------------------- hovedprogram
+def les_ordliste(sti):
+    try:
+        linjer = open(sti, encoding="utf-8").read().splitlines()
+    except UnicodeDecodeError:  # eldre ordlister er ofte i Latin-1
+        linjer = open(sti, encoding="latin-1").read().splitlines()
+    ord_ = []
+    for nr, linje in enumerate(linjer):
+        deler = linje.strip().split()
+        if not deler:
+            continue
+        antall = float(deler[1]) if len(deler) > 1 and deler[1].replace(".", "").isdigit() else -nr
+        ord_.append((deler[0], antall))
+    ord_.sort(key=lambda x: -x[1])
+    sett, ut = set(), []
+    for o, _ in ord_:
+        if o not in sett:
+            sett.add(o)
+            ut.append(o)
+    return ut
+
+
+def lag_ordbok(ordliste):
+    ordbok, rapport = {}, {"stjerne": [], "rekkefolge": [], "ingen_plass": [], "kan_ikke_skrives": []}
+    alle_kand = {}
+    forstevalg = {}  # slag -> ord som har dette som førstevalg (uten vikeplikt)
+    for ord_ in ordliste:
+        lav = ord_.lower()
+        if all(c in "abcdefghijklmnopqrstuvwxyzæøå" for c in lav):
+            alle_kand[ord_] = kandidater(R.UTTALE.get(lav, lav))
+            for slag, _, merknad in alle_kand[ord_][:1]:
+                if "viker" not in merknad:
+                    forstevalg.setdefault("/".join(slag_tekst(s) for s in slag), ord_)
+    for ord_, slag in R.FASTE_SLAG.items():
+        ordbok[slag] = ord_
+    for ord_ in ordliste:
+        if ord_ in R.FASTE_SLAG:
+            continue
+        if ord_ not in alle_kand:
+            rapport["kan_ikke_skrives"].append((ord_, "tegn utenfor a-å"))
+            continue
+        kand = alle_kand[ord_]
+        if not kand:
+            rapport["kan_ikke_skrives"].append((ord_, "ingen gyldig skrivemåte med reglene"))
+            continue
+        beste = "/".join(slag_tekst(s) for s in kand[0][0])
+        for slag, straff, merknad in kand:
+            tekst = "/".join(slag_tekst(s) for s in slag)
+            if tekst in ordbok:
+                continue
+            if "viker" in merknad and forstevalg.get(tekst, ord_) != ord_:
+                continue
+            ordbok[tekst] = ord_
+            if tekst != beste:
+                rapport["stjerne"].append((ord_, tekst, beste, ordbok.get(beste) or forstevalg.get(beste, "")))
+            andre = sorted(m for m in merknad if m not in ("*", "viker"))
+            if andre:
+                rapport["rekkefolge"].append((ord_, tekst, ", ".join(andre)))
+            break
+        else:
+            rapport["ingen_plass"].append((ord_, "/".join(slag_tekst(s) for s in kand[0][0])))
+    return ordbok, rapport
+
+
+def skriv_rapport(sti, ordbok, rapport):
+    with open(sti, "w", encoding="utf-8") as f:
+        f.write(f"Ord i ordboken: {len(ordbok)}\n\n")
+        f.write("== Fikk et annet slag fordi et vanligere ord hadde førstevalget ==\n")
+        for o, slag, beste, opptatt in rapport["stjerne"]:
+            f.write(f"  {o:20} {slag:25} ({beste} = {opptatt})\n")
+        f.write("\n== Bryter tasterekkefølgen eller bruker alternativ (bør sjekkes) ==\n")
+        for o, slag, merk in rapport["rekkefolge"]:
+            f.write(f"  {o:20} {slag:25} {merk}\n")
+        f.write("\n== Fant ingen ledig skrivemåte ==\n")
+        for o, slag in rapport["ingen_plass"]:
+            f.write(f"  {o:20} (ville vært {slag})\n")
+        f.write("\n== Kan ikke skrives med reglene ==\n")
+        for o, grunn in rapport["kan_ikke_skrives"]:
+            f.write(f"  {o:20} {grunn}\n")
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        sys.exit(1)
+    inn = sys.argv[1]
+    ut = sys.argv[2] if len(sys.argv) > 2 else "norsk.json"
+    ordbok, rapport = lag_ordbok(les_ordliste(inn))
+    with open(ut, "w", encoding="utf-8") as f:
+        json.dump(dict(sorted(ordbok.items())), f, ensure_ascii=False, indent=0)
+    rapport_sti = os.path.splitext(ut)[0] + "_rapport.txt"
+    skriv_rapport(rapport_sti, ordbok, rapport)
+    print(f"Skrev {len(ordbok)} ord til {ut}")
+    print(f"  {len(rapport['stjerne'])} fikk annet slag pga. konflikt, {len(rapport['ingen_plass'])} uten ledig slag, "
+          f"{len(rapport['kan_ikke_skrives'])} kunne ikke skrives")
+    print(f"  Detaljer: {rapport_sti}")
+
+
+if __name__ == "__main__":
+    main()

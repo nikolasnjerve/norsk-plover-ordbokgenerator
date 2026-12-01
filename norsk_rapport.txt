@@ -1,0 +1,14 @@
+Ord i ordboken: 132
+
+== Fikk et annet slag fordi et vanligere ord hadde førstevalget ==
+  takk                 TA*BG                     (TABG = tak)
+  man                  PHA*Z                     (PHAZ = mann)
+
+== Bryter tasterekkefølgen eller bruker alternativ (bør sjekkes) ==
+  godt                 TKPWOTD                   bryter tasterekkefølgen
+  hund                 HUDZ                      bryter tasterekkefølgen
+  kant                 KATZ                      bryter tasterekkefølgen
+
+== Fant ingen ledig skrivemåte ==
+
+== Kan ikke skrives med reglene ==

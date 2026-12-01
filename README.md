@@ -1,2 +1,66 @@
 # norsk-plover ordbokgenerator
 
+En generator som lager en norsk stenoordbok for [Plover](https://www.openstenoproject.org/plover/).
+Den deler hvert ord i stavelser og gjør dem om til stenoslag etter reglene i `regler.py`.
+
+## Bruk
+
+Krever Python 3.9 eller nyere. Ingen andre pakker er nødvendige.
+
+```
+python3 generator.py ordliste.txt norsk.json
+```
+
+- `ordliste.txt`: ett ord per linje med de vanligste først, eller `ord antall` per linje.
+- `norsk.json`: ordboken. Legg den til i Plover under *Dictionaries → Add*.
+- `norsk_rapport.txt`: ord som fikk et annet slag på grunn av konflikt, eller som bør sjekkes.
+
+`testord.txt` er en liten testliste med vanlige ord.
+
+## Tastatur
+
+| Del | Taster |
+|---|---|
+| Venstre | `S T K P V H R` |
+| Vokaler | `A O * E U` |
+| Høyre | `F R P B L G T S D N` |
+
+I ordboken skrives V som `W` og N som `Z`, fordi det er navnene i Plovers standard tastatursystem.
+
+## Teorien kort
+
+**Venstre side (forlyd):**
+d `TK`, f `TP`, g `TKPV`, b `PV`, m `PH`, l `HR`, n `TPH`, w `SR`, j `SKVR`, y `KVR`,
+tj `TH`, kj `KH`, sj/skj `SH`, stj `STH`, bj `PVH`, hv `V`, gj/hj `SKVR`,
+c `KR`, q `KV`, x `KP`.
+
+**Vokaler:**
+a `A`, o `O`, e `E`, u `U`, i `EU`, y `OEU`, å `AU`, æ `AE`, ø `OU`,
+ei `AEU`, ai `AOEU`, au `AOU`, øy `OEU`, oj `AOE`.
+
+**Høyre side (utlyd):**
+k `BG`, m `PL`, n `N`, ng `PB`, sj `RB`, kj `FP`, rv `FRB`, nk `FRPB`, j `PBLG`, sk `BGS`,
+v `F`, c `BG`, z `S`, x `BGS`.
+
+**Endelser** legges i stavelsen foran: -ing `G`, -sjon `GS`, -ksjon `BGS`.
+
+## Konflikter
+
+Når flere ord får samme slag, avgjør rekkefølgen i ordlisten. Det vanligste ordet får slaget.
+
+1. Det sjeldneste ordet får `*` i siste stavelse: tak `TABG`, takk `TA*BG`.
+2. Er også `*`-varianten tatt, får et ord med dobbel konsonant et ekstra slag: vill `VEUL/-L`.
+3. y kan skrives med `-PBLG` i stedet for `OEU`: bøy `PVOEU`, by `PV-PBLG`.
+4. **Vikeplikt:** fj skrives `TPH` og z skrives `S`, men de viker alltid for ord som har slaget som førstevalg.
+   Da brukes `STKPVR` for fj og `STKPV` for z: fjes `STKPVRES` (nes `TPHES`), zoo `STKPVO` (so `SO`).
+
+## Tilpassing i `regler.py`
+
+- `FASTE_SLAG`: egne korte slag (briefs) som går foran alt annet, f.eks. `"i": "*EU"`.
+- `UTTALE`: ord som skrives etter uttale, f.eks. `"quiz": "kvis"`.
+- `VIKEPLIKT`: skrivemåter som viker for andre ord.
+- `IKKE_DEL`: bokstavgrupper som ikke deles mellom stavelser.
+
+## Lisens
+
+MIT, se `LICENSE`.
