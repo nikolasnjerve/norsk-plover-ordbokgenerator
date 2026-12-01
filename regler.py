@@ -75,11 +75,30 @@ UTLYD = {
     "c": ["BG"],
 }
 
-# Endelser som legges i utlyden til stavelsen foran (f.eks. spis-ing -> SP*EUSG).
+# Endelser fra regnearket: førstevalg. Tastene legges i utlyden til stavelsen
+# foran (spising -> SPEUSG). Ved konflikt prøves endelsen også som eget slag (SPEUS/-G).
 ENDELSER = {
     "ksjon": "BGS",
     "sjon": "GS",
     "ing": "G",
+}
+
+# Endelser fra Plover Vipe (vipe_main.json, {^...}-oppføringene). Brukes når
+# førstevalget er opptatt, før *. Endelser med bare høyre side kan også bakes inn
+# i siste slag (lønner -> HROURN eller HROUN/-R).
+ENDELSER_ALTERNATIV = {
+    "er": "-R",
+    "en": "-N",
+    "et": "-T",
+    "es": "-S",
+    "ene": "TPHE",
+    "ere": "RE",
+    "est": "ST",
+    "het": "H*ET",
+    "isk": "*EUBGS",
+    "ist": "*EUTS",
+    "te": "T*E",
+    "ing": "*EUPB",
 }
 
 # Dobbel konsonant (takk, katt) skrives som enkel. Konflikter (tak/takk) løses

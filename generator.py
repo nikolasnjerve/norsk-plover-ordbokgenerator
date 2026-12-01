@@ -184,12 +184,25 @@ def kandidater(ord_):
         if slag not in alle or straff < alle[slag][0]:
             alle[slag] = (straff, merknad)
 
-    varianter = [(ord_, frozenset(), 0)]
-    for endelse, streng in R.ENDELSER.items():
-        if ord_.endswith(endelse) and any(c in R.VOKALBOKSTAVER for c in ord_[: -len(endelse)]):
-            varianter.insert(0, (ord_[: -len(endelse)], taster(streng, "H"), 0))
+    # (stamme, taster bakt inn i siste slag, egne slag til slutt, grunnstraff, merknad)
+    varianter = [(ord_, frozenset(), (), 0, frozenset())]
+    alle_endelser = [(e, s, True) for e, s in R.ENDELSER.items()] + \
+                    [(e, s, False) for e, s in R.ENDELSER_ALTERNATIV.items()]
+    for endelse, streng, forstevalg in alle_endelser:
+        stamme = ord_[: -len(endelse)]
+        if not (ord_.endswith(endelse) and any(c in R.VOKALBOKSTAVER for c in stamme)):
+            continue
+        tolket = tolk_slag(streng if "/" in streng or not forstevalg else "-" + streng)
+        if not tolket or len(tolket) != 1:
+            continue
+        keys = tolket[0]
+        merk = frozenset() if forstevalg else frozenset({"endelse fra Vipe"})
+        reserve = 0 if forstevalg else 600
+        if all(k >= H0 for k in keys):  # bare høyre side: kan bakes inn i siste slag
+            varianter.insert(0, (stamme, keys, (), reserve, merk))
+        varianter.append((stamme, frozenset(), (keys,), 600, merk | {"endelse som eget slag"}))
 
-    for stamme, ekstra, grunnstraff in varianter:
+    for stamme, ekstra, tillegg, grunnstraff, endelse_merknad in varianter:
         deler = segmenter(stamme)
         vokaler = deler[1::2]
         klynger = deler[0::2]
@@ -219,9 +232,18 @@ def kandidater(ord_):
                 per_stavelse.append(sorted(alt, key=lambda x: x[1])[:4])
             else:
                 for kombo in product(*per_stavelse):
-                    slag = tuple(k for k, _, _ in kombo)
+                    slag = tuple(k for k, _, _ in kombo) + tillegg
                     straff = 10 * len(slag) + sum(s for _, s, _ in kombo) + delestraff + grunnstraff
-                    legg_til(slag, straff, frozenset().union(*(m for _, _, m in kombo)))
+                    legg_til(slag, straff, endelse_merknad.union(*(m for _, _, m in kombo)))
+
+    # Endelser er første reserve: rett etter førstevalget, foran andre varianter.
+    ENDELSE = {"endelse fra Vipe", "endelse som eget slag"}
+    vanlige = [st for st, m in alle.values() if not (m & ENDELSE)]
+    if vanlige:
+        beste = min(vanlige)
+        for slag, (straff, merknad) in list(alle.items()):
+            if merknad & ENDELSE and straff >= beste:
+                alle[slag] = (beste + 0.5 + straff / 10000, merknad)
 
     # Konfliktvarianter: 1) * i siste stavelse, 2) ekstra slag for dobbel konsonant
     dobbel = [ord_[i] for i in range(1, len(ord_)) if ord_[i] == ord_[i - 1] and ord_[i] not in R.VOKALBOKSTAVER]
@@ -261,6 +283,7 @@ def les_ordliste(sti):
 def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
     """Lager ordbok fra en ordliste. Oppføringer i 'eksisterende' beholdes og går foran."""
     ordbok, rapport = {}, {"stjerne": [], "rekkefolge": [], "ingen_plass": [], "kan_ikke_skrives": []}
+    ordliste = list(dict.fromkeys(ordliste))  # fjern duplikater, behold rekkefølgen
     if eksisterende:
         ordbok.update(eksisterende)
         kjente = set(eksisterende.values())
@@ -308,10 +331,10 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
 
 
 # ---------------------------------------------------------------- for appen
-def normaliser_slag(tekst):
-    """Tolker et slag skrevet for hånd og returnerer Plover-notasjon, eller None hvis det er ugyldig.
+def tolk_slag(tekst):
+    """Tolker et slag skrevet for hånd. Returnerer en liste med tastesett (ett per slag), eller None.
 
-    Godtar V/N for W/Z og bindestreker mellom tastene (S-T-H, F-R-PB, VEU-L).
+    Godtar V/N og W/Z, og bindestreker mellom tastene (S-T-H, F-R-PB, VEU-L).
     Tastene leses i stenorekkefølge: hver bokstav havner på første mulige tast etter den forrige.
     En bindestrek først i slaget betyr at det bare er høyre side (-RB).
     """
@@ -333,8 +356,14 @@ def normaliser_slag(tekst):
                 return None
             keys.add(pos)
             pos += 1
-        ut.append(slag_tekst(frozenset(keys)))
-    return "/".join(ut)
+        ut.append(frozenset(keys))
+    return ut
+
+
+def normaliser_slag(tekst):
+    """Som tolk_slag, men returnerer slaget i Plover-notasjon (eller None)."""
+    tolket = tolk_slag(tekst)
+    return "/".join(slag_tekst(k) for k in tolket) if tolket else None
 
 
 def foreslaa(ord_, ordbok, antall=8):

@@ -55,13 +55,18 @@ ei `AEU`, ai `AOEU`, au `AOU`, øy `OEU`, oj `AOE`.
 k `BG`, m `PL`, n `N`, ng `PB`, sj `RB`, kj `FP`, rv `FRB`, nk `FRPB`, j `PBLG`, sk `BGS`,
 v `F`, c `BG`, z `S`, x `BGS`.
 
-**Endelser** legges i stavelsen foran: -ing `G`, -sjon `GS`, -ksjon `BGS`.
+**Endelser** legges i stavelsen foran: -ing `G`, -sjon `GS`, -ksjon `BGS` (spising `SPEUGS`).
+
+**Endelser fra Vipe** brukes når førstevalget er opptatt, før `*`:
+-er `-R`, -en `-N`, -et `-T`, -es `-S`, -ene `TPHE`, -ere `RE`, -est `ST`, -het `H*ET`,
+-isk `*EUBGS`, -ist `*EUTS`, -te `T*E`, -ing `*EUPB`. Endelser med bare høyre side kan bakes inn
+i siste slag eller skrives som eget slag: lønner `HROURN` eller `HROUN/-R`.
 
 ## Konflikter
 
 Når flere ord får samme slag, avgjør rekkefølgen i ordlisten. Det vanligste ordet får slaget.
 
-1. Det sjeldneste ordet får `*` i siste stavelse: tak `TABG`, takk `TA*BG`.
+1. Først prøves endelsene som reserve (se over), og deretter får det sjeldneste ordet `*` i siste stavelse: tak `TABG`, takk `TA*BG`.
 2. Er også `*`-varianten tatt, får et ord med dobbel konsonant et ekstra slag: vill `VEUL/-L`.
 3. y kan skrives med `-PBLG` i stedet for `OEU`: bøy `PVOEU`, by `PV-PBLG`.
 4. **Vikeplikt:** fj skrives `TPH` og z skrives `S`, men de viker alltid for ord som har slaget som førstevalg.
