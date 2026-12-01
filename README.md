@@ -17,6 +17,19 @@ python3 generator.py ordliste.txt norsk.json
 
 `testord.txt` er en liten testliste med vanlige ord.
 
+## Lage ordboken fra Norsk ordbank
+
+1. Sett sammen ordlisten fra frekvenslisten (arket «frekvens …» i `ordlister.xlsx`) og lemmalisten
+   fra Norsk ordbank. De vanligste ordene kommer først:
+   ```
+   python lag_ordliste.py ordlister.xlsx lemma.txt ordliste.txt
+   ```
+2. Lag ordboken med Vipe beskyttet, så ingen av slagene dine overskrives:
+   ```
+   python generator.py ordliste.txt norsk_ordbank.json --beskytt vipe_main.json
+   ```
+3. Legg `norsk_ordbank.json` i Plover **under** `vipe_main.json`.
+
 ## App for egne ord
 
 Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den trenger ingen ekstra pakker.
