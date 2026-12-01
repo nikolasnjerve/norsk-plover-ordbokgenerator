@@ -44,7 +44,7 @@ Vil du ha W og Z for det engelske standardsystemet, setter du `BRUK_NORSKE_TASTE
 
 **Venstre side (forlyd):**
 d `TK`, f `TP`, g `TKPV`, b `PV`, m `PH`, l `HR`, n `TPH`, w `SR`, j `SKVR`, y `KVR`,
-tj `TH`, kj `KH`, sj/skj `SH`, stj `STH`, bj `PVH`, hv `V`, gj/hj `SKVR`,
+tj `TH`, kj `KH`, sj/skj `SH`, stj `STH`, bj `PVH`, hv `V`, gj/hj/lj `SKVR`,
 c `KR`, q `KV`, x `KP`.
 
 **Vokaler:**
@@ -52,7 +52,7 @@ a `A`, o `O`, e `E`, u `U`, i `EU`, y `OEU`, å `AU`, æ `AE`, ø `OU`,
 ei `AEU`, ai `AOEU`, au `AOU`, øy `OEU`, oj `AOE`.
 
 **Høyre side (utlyd):**
-k `BG`, m `PL`, lp `*PL`, n `N`, ng `PB`, sj `RB`, kj `FP`, rv `FRB`, nk `FRPB`, j `PBLG`, sk `BGS`,
+k `BG`, m `PL`, lp `*PL`, n `N`, ng `PB`, sj `RB`, kj `FP`, rv `FRB`, nk `FRPB`, j/lj `PBLG`, sk `BGS`,
 v `F`, c `BG`, z `S`, x `BGS`.
 
 **Sist i ordet:** n skrives `-N` (mann `PHAN`) og ng skrives `-PB` (sang `SAPB`), som inni ord (mange `PHAPB/E`).

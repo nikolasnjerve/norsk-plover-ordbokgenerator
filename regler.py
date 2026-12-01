@@ -30,6 +30,7 @@ FORLYD = {
     "hv": ["W"],               # stum h: hva, hvil
     "fj": ["TPH", "STKPWR"],  # TPH viker for ord med n (se VIKEPLIKT), ellers STKPWR
     "gj": ["SKWR"], "hj": ["SKWR"],  # ANTATT (uttales j: gjennom, hjem)
+    "lj": ["SKWR"],                  # uttales j: ljå = SKVRAU
     "c": ["KR"], "z": ["S", "STKPW"], "q": ["KW"], "x": ["KP"],
 }
 
@@ -69,6 +70,7 @@ UTLYD = {
     "t": ["T"], "s": ["S"], "d": ["D"], "n": ["Z"],
     "v": ["F"],            # ANTATT (som i engelsk Plover)
     "lp": ["*PL"],                # hjelp = SKVR*EPL, hjalp = SKVRA*PL
+    "lj": ["PBLG"],               # som j: detalj = TKE/TAPBLG
     "k": ["BG"], "m": ["PL"], "ng": ["PB"], "sj": ["RB"], "kj": ["FP"],
     "rv": ["FRB"], "nk": ["FRPB"], "j": ["PBLG"],
     "sk": ["BGS"], "x": ["BGS"],  # sex = SEBGS (som seks)
