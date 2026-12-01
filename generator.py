@@ -359,8 +359,8 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
     ordliste = list(dict.fromkeys(ordliste))  # fjern duplikater, behold rekkefølgen
     if eksisterende:
         ordbok.update(eksisterende)
-        kjente = set(eksisterende.values())
-        ordliste = [o for o in ordliste if o not in kjente]
+        kjente = {o.lower() for o in eksisterende.values()}
+        ordliste = [o for o in ordliste if o.lower() not in kjente]
     alle_kand = {}
     forstevalg = {}  # slag -> ord som har dette som førstevalg (uten vikeplikt)
     for nr, ord_ in enumerate(ordliste):
