@@ -43,6 +43,13 @@ def taster(streng, side):
     return frozenset(ut)
 
 
+def taster_med_stjerne(streng, side):
+    """Som taster(), men godtar * (f.eks. "*PL" i utlyden)."""
+    if "*" in streng:
+        return taster(streng.replace("*", ""), side) | {STJERNE}
+    return taster(streng, side)
+
+
 def slag_tekst(keys):
     """frozenset -> Plover-notasjon, f.eks. 'TKOG' eller 'PW-PBLG'."""
     v = "".join(ALLE_TASTER[i] for i in sorted(keys) if i < M0)
@@ -91,14 +98,15 @@ def koder_klynge(klynge, tabell, side, navn="", _memo={}):
             if any(rest[:l] in tabell for l in range(lengde + 1, min(4, len(rest)) + 1)):
                 continue
             for alt_nr, streng in enumerate(tabell.get(bit, [])):
-                k = taster(streng, side)
+                k = taster_med_stjerne(streng, side)
                 if k & keys:
                     continue  # samme tast to ganger går ikke
-                nytt_brudd = brudd + (1 if min(k) < sist_maks else 0)
+                k_uten = k - {STJERNE} or k  # * teller ikke i tasterekkefølgen
+                nytt_brudd = brudd + (1 if min(k_uten) < sist_maks else 0)
                 ny_vik = vik or (side == "V" and (bit, streng) in R.VIKEPLIKT)  # gjelder forlyd
                 # en vikepliktig skrivemåte regnes ikke som 'alternativ'
                 ny_alt = alt + alt_nr - (1 if alt_nr and side == "V" and (bit, tabell[bit][0]) in R.VIKEPLIKT else 0)
-                gaa(rest[lengde:], keys | k, max(sist_maks, max(k)), nytt_brudd, ny_alt, ny_vik)
+                gaa(rest[lengde:], keys | k, max(sist_maks, max(k_uten)), nytt_brudd, ny_alt, ny_vik)
 
     gaa(klynge, frozenset(), -1, 0, 0)
     ut = sorted(((k, b, a, v) for k, (b, a, v) in resultat.items()), key=lambda x: (x[1], x[2], len(x[0])))
@@ -168,7 +176,7 @@ def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=Fal
         u_alt = koder_klynge(kollaps_dobbel(utlyd), R.UTLYD, "H")
     for (fk, fb, fa, fv), (vk, vh, vs), (uk, ub, ua, uv) in product(f_alt, vokal_valg(nukleus), u_alt):
         hoyre = uk | vh
-        if (uk & vh) or (hoyre & ekstra_utlyd):
+        if (uk & vh) or (hoyre & ekstra_utlyd) or (uk & vk) or (fk & (uk | vk)):
             continue
         straff = 3 * (fb + ub) + 2 * (fa + ua) + vs + (2 if vh else 0)
         merknad = set()

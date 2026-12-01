@@ -52,7 +52,7 @@ a `A`, o `O`, e `E`, u `U`, i `EU`, y `OEU`, å `AU`, æ `AE`, ø `OU`,
 ei `AEU`, ai `AOEU`, au `AOU`, øy `OEU`, oj `AOE`.
 
 **Høyre side (utlyd):**
-k `BG`, m `PL`, n `N`, ng `PB`, sj `RB`, kj `FP`, rv `FRB`, nk `FRPB`, j `PBLG`, sk `BGS`,
+k `BG`, m `PL`, lp `*PL`, n `N`, ng `PB`, sj `RB`, kj `FP`, rv `FRB`, nk `FRPB`, j `PBLG`, sk `BGS`,
 v `F`, c `BG`, z `S`, x `BGS`.
 
 **Sist i ordet:** n skrives `-N` (mann `PHAN`) og ng skrives `-PB` (sang `SAPB`), som inni ord (mange `PHAPB/E`).

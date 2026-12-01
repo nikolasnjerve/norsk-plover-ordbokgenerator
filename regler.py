@@ -68,6 +68,7 @@ UTLYD = {
     "f": ["F"], "r": ["R"], "p": ["P"], "b": ["B"], "l": ["L"], "g": ["G"],
     "t": ["T"], "s": ["S"], "d": ["D"], "n": ["Z"],
     "v": ["F"],            # ANTATT (som i engelsk Plover)
+    "lp": ["*PL"],                # hjelp = SKVR*EPL, hjalp = SKVRA*PL
     "k": ["BG"], "m": ["PL"], "ng": ["PB"], "sj": ["RB"], "kj": ["FP"],
     "rv": ["FRB"], "nk": ["FRPB"], "j": ["PBLG"],
     "sk": ["BGS"], "x": ["BGS"],  # sex = SEBGS (som seks)
