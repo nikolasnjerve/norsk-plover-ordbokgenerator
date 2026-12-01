@@ -17,6 +17,17 @@ python3 generator.py ordliste.txt norsk.json
 
 `testord.txt` er en liten testliste med vanlige ord.
 
+## App for egne ord
+
+Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den trenger ingen ekstra pakker.
+
+- Skriv et ord, så viser appen forslag fra reglene og om slaget er ledig.
+- Du kan velge et forslag eller skrive slaget selv. Begge skrivemåtene virker: `VEU-L/-L` og `WEUL/-L`.
+- Ordene lagres i `egne_ord.json`. Appen sjekker konflikter mot `norsk.json`.
+- *Fil → Importer ordliste…* legger til mange ord på én gang med første ledige slag.
+
+Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne ord foran de genererte.
+
 ## Tastatur
 
 | Del | Taster |

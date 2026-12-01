@@ -254,11 +254,18 @@ def les_ordliste(sti):
     return ut
 
 
-def lag_ordbok(ordliste):
+def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
+    """Lager ordbok fra en ordliste. Oppføringer i 'eksisterende' beholdes og går foran."""
     ordbok, rapport = {}, {"stjerne": [], "rekkefolge": [], "ingen_plass": [], "kan_ikke_skrives": []}
+    if eksisterende:
+        ordbok.update(eksisterende)
+        kjente = set(eksisterende.values())
+        ordliste = [o for o in ordliste if o not in kjente]
     alle_kand = {}
     forstevalg = {}  # slag -> ord som har dette som førstevalg (uten vikeplikt)
-    for ord_ in ordliste:
+    for nr, ord_ in enumerate(ordliste):
+        if fremdrift and nr % 500 == 0:
+            fremdrift(nr, len(ordliste))
         lav = ord_.lower()
         if all(c in "abcdefghijklmnopqrstuvwxyzæøå" for c in lav):
             alle_kand[ord_] = kandidater(R.UTTALE.get(lav, lav))
@@ -294,6 +301,56 @@ def lag_ordbok(ordliste):
         else:
             rapport["ingen_plass"].append((ord_, "/".join(slag_tekst(s) for s in kand[0][0])))
     return ordbok, rapport
+
+
+# ---------------------------------------------------------------- for appen
+def normaliser_slag(tekst):
+    """Tolker et slag skrevet for hånd og returnerer Plover-notasjon, eller None hvis det er ugyldig.
+
+    Godtar V/N for W/Z og bindestreker mellom tastene (S-T-H, F-R-PB, VEU-L).
+    Tastene leses i stenorekkefølge: hver bokstav havner på første mulige tast etter den forrige.
+    En bindestrek først i slaget betyr at det bare er høyre side (-RB).
+    """
+    tekst = tekst.strip().upper().replace(" ", "")
+    if not tekst:
+        return None
+    ut = []
+    for del_ in tekst.split("/"):
+        bare_hoyre = del_.startswith("-")
+        bokstaver = del_.replace("-", "").replace("V", "W").replace("N", "Z")
+        if not bokstaver:
+            return None
+        pos = H0 if bare_hoyre else 0
+        keys = set()
+        for b in bokstaver:
+            while pos < len(ALLE_TASTER) and ALLE_TASTER[pos] != b:
+                pos += 1
+            if pos == len(ALLE_TASTER):
+                return None
+            keys.add(pos)
+            pos += 1
+        ut.append(slag_tekst(frozenset(keys)))
+    return "/".join(ut)
+
+
+def foreslaa(ord_, ordbok, antall=8):
+    """Forslag til slag for ett ord, gitt en ordbok (slag -> ord).
+    Returnerer liste av (slag, merknad, opptatt_av) — opptatt_av er None når slaget er ledig."""
+    lav = ord_.lower()
+    if lav in R.FASTE_SLAG:
+        slag = R.FASTE_SLAG[lav]
+        return [(slag, "fast slag", ordbok.get(slag) if ordbok.get(slag) != ord_ else None)]
+    if not all(c in "abcdefghijklmnopqrstuvwxyzæøå" for c in lav) or not lav:
+        return []
+    ut = []
+    for slag, _, merknad in kandidater(R.UTTALE.get(lav, lav)):
+        tekst = "/".join(slag_tekst(s) for s in slag)
+        m = ", ".join(sorted(x for x in merknad if x not in ("viker",)))
+        eier = ordbok.get(tekst)
+        ut.append((tekst, m, eier if eier != ord_ else None))
+        if len(ut) >= antall:
+            break
+    return ut
 
 
 def skriv_rapport(sti, ordbok, rapport):
