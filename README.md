@@ -1,0 +1,2 @@
+# norsk-plover ordbokgenerator
+
