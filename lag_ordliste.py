@@ -3,13 +3,21 @@
 Setter sammen en ordliste til generatoren fra frekvenslisten og Norsk ordbank.
 
 Bruk:
-    python lag_ordliste.py ordlister.xlsx lemma.txt [ordliste.txt]
+    python lag_ordliste.py ordlister.xlsx lemma.txt [ordliste.txt] [--fullform fullformsliste.txt]
 
 - ordlister.xlsx: regnearket med arket «frekvens …» (ett ord per rad i kolonne A,
   de vanligste først). Leses uten ekstra pakker.
 - lemma.txt: lemmalisten fra Norsk ordbank (tabulatordelt, kolonnen GRUNNFORM).
 
-Ordene fra frekvenslisten kommer først, så resten av ordbanken. Duplikater
+- --fullform fullformsliste.txt (valgfritt): alle bøyningsformer fra Norsk ordbank
+  (kolonnene LEMMA_ID, OPPSLAG og NORMERING; bare normerte former tas med).
+
+Rekkefølgen avgjør hvem som vinner konflikter:
+  1. ordene i frekvenslisten,
+  2. bøyningsformene av ord i frekvenslisten (når minst én annen bøyningsform også
+     står i frekvenslisten), i samme rekkefølge som grunnformene,
+  3. resten av ordbanken, med hver grunnform fulgt av sine bøyningsformer.
+Duplikater
 (også med ulik stor/liten forbokstav) fjernes. Resultatet kan sendes rett til
 generatoren:
 
@@ -58,33 +66,84 @@ def les_frekvensark(sti, navn="frekvens"):
 
 
 def les_lemma(sti):
+    """Liste av (lemma_id, grunnform) i filens rekkefølge."""
     ut = []
     with open(sti, encoding="latin-1") as f:
         hode = f.readline().rstrip("\r\n").split("\t")
         kol = hode.index("GRUNNFORM") if "GRUNNFORM" in hode else 2
+        kid = hode.index("LEMMA_ID") if "LEMMA_ID" in hode else 1
         for linje in f:
             deler = linje.rstrip("\r\n").split("\t")
             if len(deler) > kol:
-                ut.append(deler[kol])
+                ut.append((deler[kid], deler[kol]))
+    return ut
+
+
+def les_fullformer(sti):
+    """{lemma_id: [former]} for normerte former, i filens rekkefølge."""
+    ut = {}
+    with open(sti, encoding="latin-1") as f:
+        hode = f.readline().rstrip("\r\n").split("\t")
+        kid, kord = hode.index("LEMMA_ID"), hode.index("OPPSLAG")
+        knorm = hode.index("NORMERING") if "NORMERING" in hode else None
+        for linje in f:
+            deler = linje.rstrip("\r\n").split("\t")
+            if len(deler) <= kord:
+                continue
+            if knorm is not None and len(deler) > knorm and "normert" not in deler[knorm]:
+                continue
+            ut.setdefault(deler[kid], []).append(deler[kord])
     return ut
 
 
 def main():
-    if len(sys.argv) < 3:
+    args = sys.argv[1:]
+    fullform_sti = None
+    if "--fullform" in args:
+        i = args.index("--fullform")
+        fullform_sti = args[i + 1]
+        del args[i:i + 2]
+    if len(args) < 2:
         print(__doc__)
         sys.exit(1)
-    frekvens = [w.strip() for w in les_frekvensark(sys.argv[1]) if w]
-    lemma = les_lemma(sys.argv[2])
-    ut_sti = sys.argv[3] if len(sys.argv) > 3 else "ordliste.txt"
+    frekvens = [w.strip() for w in les_frekvensark(args[0]) if w]
+    lemma = les_lemma(args[1])
+    ut_sti = args[2] if len(args) > 2 else "ordliste.txt"
+    former = les_fullformer(fullform_sti) if fullform_sti else {}
+
     sett, ut = set(), []
-    for w in frekvens + lemma:
+
+    def legg(w):
         if ORD.fullmatch(w) and w.lower() not in sett:
             sett.add(w.lower())
             ut.append(w)
+
+    # 1. frekvenslisten
+    for w in frekvens:
+        legg(w)
+    # 2. bøyningsformer av ord i frekvenslisten, i frekvensrekkefølge
+    rang = {}
+    for nr, w in enumerate(frekvens):
+        rang.setdefault(w.lower(), nr)
+    # En grunnform regnes som vanlig bare når minst én av de andre bøyningsformene også står
+    # i frekvenslisten (spørsmål/spørsmålet). Da unngår vi sjeldne ord med samme stavemåte
+    # som et vanlig ord (å som elv, med som substantiv).
+    def vanlig(lid, g):
+        return any(f.lower() in rang and f.lower() != g.lower() for f in former.get(lid, []))
+    i_frekvens = sorted(((rang[g.lower()], lid) for lid, g in lemma if g.lower() in rang and vanlig(lid, g)))
+    for _, lid in i_frekvens:
+        for w in former.get(lid, []):
+            legg(w)
+    # 3. resten av ordbanken: grunnform, så bøyningsformene
+    for lid, g in lemma:
+        legg(g)
+        for w in former.get(lid, []):
+            legg(w)
     with open(ut_sti, "w", encoding="utf-8") as f:
         f.write("\n".join(ut) + "\n")
     antall_frek = sum(1 for w in frekvens if ORD.fullmatch(w))
-    print(f"Skrev {len(ut)} ord til {ut_sti} ({antall_frek} fra frekvenslisten først, så Norsk ordbank)")
+    tekst = "frekvenslisten først, så Norsk ordbank" + (" med bøyningsformer" if former else "")
+    print(f"Skrev {len(ut)} ord til {ut_sti} ({antall_frek} fra {tekst})")
 
 
 if __name__ == "__main__":

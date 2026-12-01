@@ -19,11 +19,13 @@ python3 generator.py ordliste.txt norsk.json
 
 ## Lage ordboken fra Norsk ordbank
 
-1. Sett sammen ordlisten fra frekvenslisten (arket «frekvens …» i `ordlister.xlsx`) og lemmalisten
-   fra Norsk ordbank. De vanligste ordene kommer først:
+1. Sett sammen ordlisten fra frekvenslisten (arket «frekvens …» i `ordlister.xlsx`), lemmalisten
+   og eventuelt fullformslisten (alle bøyningsformer) fra Norsk ordbank:
    ```
-   python lag_ordliste.py ordlister.xlsx lemma.txt ordliste.txt
+   python lag_ordliste.py ordlister.xlsx lemma.txt ordliste.txt --fullform fullformsliste.txt
    ```
+   Rekkefølgen: ordene i frekvenslisten, så bøyningsformene av disse, så resten av ordbanken
+   (hver grunnform fulgt av sine bøyningsformer). Uten `--fullform` blir det bare grunnformer.
 2. Lag ordboken med Vipe beskyttet, så ingen av slagene dine overskrives:
    ```
    python generator.py ordliste.txt norsk_ordbank.json --beskytt vipe_main.json
