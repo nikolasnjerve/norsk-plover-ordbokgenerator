@@ -593,6 +593,8 @@ class LeddVindu:
         ttk.Button(nede, text="Avbryt", command=self.avbryt).pack(side="right")
         self.bruk_knapp = ttk.Button(nede, text="Bruk endringene", command=self.bruk)
         self.bruk_knapp.pack(side="right", padx=6)
+        self.alle_knapp = ttk.Button(nede, text="Endre alle", command=self.endre_alle)
+        self.alle_knapp.pack(side="right")
         ttk.Label(ramme, text="Ordene i Vipe er slått av som standard. Mellomrom slår av/på. "
                               "Ordbøkene får en sikkerhetskopi (.bak) før de endres.",
                   foreground="#666").grid(row=3, column=0, sticky="w", pady=(6, 0))
@@ -619,6 +621,23 @@ class LeddVindu:
         self.info.config(text=f"{len(self.endringer)} ord kan skrives med {self.slag} for «{self.ledd_ord}». "
                               f"{med} er valgt. Ingen av de nye slagene er i bruk fra før.")
         self.bruk_knapp.config(text=f"Bruk endringene ({med})")
+        self.alle_knapp.config(text=f"Endre alle ({len(self.endringer)})")
+
+    def endre_alle(self):
+        """Tar med alle ordene, også dem fra Vipe, og bruker endringene."""
+        if not self.endringer:
+            return
+        vipe = sum(1 for e in self.endringer.values() if e["navn"].lower().startswith("vipe"))
+        tekst = f"Endre alle {len(self.endringer)} ord til å bruke {self.slag} for «{self.ledd_ord}»?"
+        if vipe:
+            tekst += f"\n\n{vipe} av dem er fra Vipe, og Vipe-ordboken blir også endret."
+        if not messagebox.askyesno("Endre alle", tekst, parent=self.vindu):
+            return
+        for iid, e in self.endringer.items():
+            e["ok"] = True
+            self.vis(iid)
+        self.oppdater_info()
+        self.bruk()
 
     def veksle(self):
         for iid in self.tre.selection():

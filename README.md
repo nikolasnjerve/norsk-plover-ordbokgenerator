@@ -89,7 +89,8 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
 - **Bruk slaget i sammensatte ord:** gir du et ord et annet slag enn reglene foreslår (for
   eksempel sykkel `SOEUBLG` i stedet for `SOEU/KEL`), spør appen om slaget skal brukes i alle ord
   som inneholder ordet. Du får en liste med nåværende og nytt slag (bysykkel `PV-FRPB/SOEUBLG`,
-  sykkelen `SOEUBLGN`) og velger hvilke som skal endres. Ord fra Vipe er slått av som standard.
+  sykkelen `SOEUBLGN`) og velger hvilke som skal endres. Ord fra Vipe er slått av som standard. *Endre alle* tar med
+  alle ordene, også dem fra Vipe, etter at du har bekreftet.
   *Bruk endringene* lagrer ordbøkene (med en `.bak`-kopi første gang) og legger regelen i
   `ledd_slag.json`, så generatoren bruker den også neste gang ordboken lages. Du kan også starte
   det fra *Fil → Bruk slaget i sammensatte ord…*. Appen leter i `norsk_ordbank.json` (eller
