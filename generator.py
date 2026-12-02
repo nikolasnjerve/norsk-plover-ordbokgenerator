@@ -591,25 +591,69 @@ def stavelser(form):
     return ut
 
 
-def forkortelser(ord_, ordbok=None, maks_fjernet=3):
-    """Forkortede slag der trykklette e-stavelser er tatt bort (badeball: PVA/TKE/PVAL -> PVAD/PVAL).
+def forkortelser(ord_, ordbok=None, maks_fjernet=3, slag_for=None):
+    """Forkortede slag (færre slag enn vanlig).
 
-    Konsonantene i stavelsen som tas bort, flyttes til stavelsen foran. Første stavelse tas
-    aldri bort. ordbok: noe med .get(slag) (dict eller appen) for å se om slaget er opptatt.
-    Returnerer liste av (slag, antall stavelser fjernet, opptatt_av, [ord for hvert enkeltslag]),
-    korteste først."""
+    1. Stamme + eksisterende endelse (fra Vipe og regnearket): potetene = potet PO/TET + -ene TPHE
+       -> PO/TET/TPHE; bilen -> PVEULN eller PVEUL/-N. Finnes stammen i ordbøkene dine
+       (slag_for), brukes slaget derfra: telefonene = TEL/TPON + TPHE.
+    2. Trykklette e-stavelser tatt bort, med konsonantene flyttet til stavelsen foran
+       (badeball: PVA/TKE/PVAL -> PVAD/PVAL). Første stavelse tas aldri bort.
+
+    ordbok: noe med .get(slag) for å se om slaget er opptatt. slag_for(ord) -> liste av slag
+    ordet har i ordbøkene. Returnerer liste av (slag, antall stavelser spart, opptatt_av,
+    [ord for hvert enkeltslag], hvordan): først stammer fra ordbøkene + endelse, så stammer
+    etter reglene + endelse, så e-stavelser tatt bort."""
     from itertools import combinations
     lav = ord_.lower()
     form = skrivemaater(lav)[0][0]
     stav = stavelser(form)
     vanlig = kandidater_for(lav)[1]
     vanlig_slag = "/".join(slag_tekst(s) for s in vanlig[0][0]) if vanlig else None
-    e_stavelser = []
-    for i, s in enumerate(stav):
-        vok = [c for c in s if c in R.VOKALBOKSTAVER]
-        if i > 0 and vok == ["e"]:
-            e_stavelser.append(i)
     sett, ut = set(), []
+
+    def legg(variant, spart, hvordan):
+        slag = "/".join(slag_tekst(k) for k in variant)
+        if spart < 1 or slag == vanlig_slag or slag in sett:
+            return
+        sett.add(slag)
+        eier = ordbok.get(slag) if ordbok is not None else None
+        if eier and eier.lower() == lav:
+            eier = None
+        deler = [ordbok.get(d) if ordbok is not None else None for d in slag.split("/")] \
+            if "/" in slag else []
+        ut.append((slag, spart, eier, deler, hvordan))
+
+    # 1. stamme + eksisterende endelse
+    endelser = dict(R.ENDELSER_ALTERNATIV)
+    for e, streng in R.ENDELSER.items():
+        endelser.setdefault(e, "-" + streng)
+    for endelse, streng in endelser.items():
+        stamme = lav[: -len(endelse)]
+        if not lav.endswith(endelse) or not any(c in R.VOKALBOKSTAVER for c in stamme):
+            continue
+        tolket = tolk_slag(streng)
+        if not tolket or len(tolket) != 1:
+            continue
+        keys = tolket[0]
+        stammer = []
+        for slag in (slag_for(stamme) if slag_for else []):  # stammen slik den står i ordbøkene
+            t = tolk_slag(slag)
+            if t:
+                stammer.append((tuple(t), f"{stamme} ({slag}) + -{endelse}"))
+        regel = kandidater_for(stamme)[1]
+        if regel:
+            stammer.append((regel[0][0], f"{stamme} + -{endelse}"))
+        for st, hvordan in stammer:
+            varianter = [st + (keys,)]
+            if all(k >= H0 for k in keys) and not (st[-1] & keys):
+                varianter.insert(0, st[:-1] + (st[-1] | keys,))  # bakt inn i siste slag
+            for variant in varianter:
+                legg(variant, len(stav) - len(variant), hvordan)
+
+    # 2. trykklette e-stavelser tatt bort
+    e_stavelser = [i for i, s in enumerate(stav)
+                   if i > 0 and [c for c in s if c in R.VOKALBOKSTAVER] == ["e"]]
     for antall in range(1, min(maks_fjernet, len(e_stavelser)) + 1):
         for fjern in combinations(e_stavelser, antall):
             ny = []
@@ -619,19 +663,14 @@ def forkortelser(ord_, ordbok=None, maks_fjernet=3):
                 else:
                     ny.append(s)
             kand = kandidater(".".join(ny))
-            if not kand:
-                continue
-            slag = "/".join(slag_tekst(k) for k in kand[0][0])
-            if slag == vanlig_slag or slag in sett:
-                continue
-            sett.add(slag)
-            eier = ordbok.get(slag) if ordbok is not None else None
-            if eier and eier.lower() == lav:
-                eier = None
-            deler = [ordbok.get(d) if ordbok is not None else None for d in slag.split("/")] \
-                if "/" in slag else []
-            ut.append((slag, antall, eier, deler))
-    ut.sort(key=lambda x: (x[1], x[0].count("/")))  # færrest stavelser fjernet først
+            if kand:
+                legg(kand[0][0], antall, "e-stavelse tatt bort")
+
+    # stamme fra dine ordbøker + endelse først, så stamme etter reglene + endelse, så e-stavelser;
+    # innenfor hver gruppe færrest stavelser spart først
+    def gruppe(x):
+        return 0 if "(" in x[4] else 1 if "+" in x[4] else 2
+    ut.sort(key=lambda x: (gruppe(x), x[1], x[0].count("/")))
     return ut
 
 

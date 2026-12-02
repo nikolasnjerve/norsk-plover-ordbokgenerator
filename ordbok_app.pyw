@@ -175,6 +175,16 @@ class App:
         """Oppslag i egne ord og så hovedordboken (uten å kopiere dem)."""
         return self.ordbok.get(slag) or self.hoved.get(slag, standard)
 
+    def slag_for(self, ord_):
+        """Slagene et ord har i egne ord og ordbøkene (brukes for stammer i forkortelser)."""
+        if getattr(self, "_omvendt_for", None) != (id(self.hoved), len(self.hoved), len(self.ordbok)):
+            omvendt = {}
+            for d in (self.ordbok, self.hoved):
+                for slag, o in d.items():
+                    omvendt.setdefault(o.lower(), []).append(slag)
+            self._omvendt, self._omvendt_for = omvendt, (id(self.hoved), len(self.hoved), len(self.ordbok))
+        return [s for s in self._omvendt.get(ord_.lower(), []) if "/" in s or len(s) > 1][:2]
+
     def eier(self, slag):
         if slag in self.ordbok:
             return self.ordbok[slag], "egne"
@@ -221,8 +231,8 @@ class App:
                 forste_ledige = len(self.forslag_data)
             self.forslag_data.append(slag)
         # forkortelser: trykklette e-stavelser tatt bort (badeball -> PVAD/PVAL)
-        for slag, fjernet, opptatt, deler in G.forkortelser(ord_, self)[:4]:
-            linje = f"{slag:<22}  forkortet (−{fjernet} stavelse{'r' if fjernet > 1 else ''})"
+        for slag, fjernet, opptatt, deler, hvordan in G.forkortelser(ord_, self, slag_for=self.slag_for)[:5]:
+            linje = f"{slag:<22}  forkortet (−{fjernet}): {hvordan}"
             if opptatt:
                 linje += f", opptatt: {opptatt}"
             elif deler and all(deler):
@@ -554,7 +564,8 @@ class FlereOrd:
         self.legg_knapp = ttk.Button(nede, text="Legg til", command=self.legg_til)
         self.legg_knapp.pack(side="right", padx=6)
         ttk.Label(topp, text="Dobbeltklikk for å endre et slag. Mellomrom slår av/på om ordet tas med. "
-                             "«Forkort valgte» tar bort trykklette e-stavelser (badeball → PVAD/PVAL).",
+                             "«Forkort valgte» bruker endelser (potetene → PO/TET/NE) eller tar bort e-stavelser "
+                             "(badeball → PVAD/PVAL).",
                   foreground="#666").grid(row=5, column=0, sticky="w", pady=(6, 0))
 
     # ------------------------------------------------------------ forslag
@@ -677,12 +688,12 @@ class FlereOrd:
                 def get(slag, standard=None):
                     return self.app.get(slag) or andre.get(slag, standard)
 
-            ledige = [f for f in G.forkortelser(r["ord"], Oppslag) if not f[2]]
+            ledige = [f for f in G.forkortelser(r["ord"], Oppslag, slag_for=self.app.slag_for) if not f[2]]
             if not ledige:
                 uten.append(r["ord"])
                 continue
-            slag, fjernet, _, deler = ledige[0]
-            tekst = f"forkortet (−{fjernet} stavelse{'r' if fjernet > 1 else ''})"
+            slag, fjernet, _, deler, hvordan = ledige[0]
+            tekst = f"forkortet (−{fjernet} stavelse{'r' if fjernet > 1 else ''}): {hvordan}"
             if deler and all(deler):
                 tekst += f", hver for seg: {' + '.join(deler)}"
             r.update(slag=slag, ok=True, finnes=False, status=tekst)
