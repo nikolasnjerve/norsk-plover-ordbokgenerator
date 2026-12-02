@@ -10,8 +10,8 @@ ordlistene. Reglene som sjekkes er de som er merket i NYE_MERKNADER under:
 For hvert ord som berøres, velges det korteste ledige slaget blant
   1) reglenes forslag som bruker en ny regel, og
   2) et grunnord som har fått nytt slag + en endelse fra Vipe (forsoningsdag + -en = .../TKAGN),
-men bare hvis det ikke gir flere slag enn ordet har nå. Ord som ville skjult et ordpar
-(O/TKE = «og det») hoppes over.
+men bare hvis det ikke gir flere slag enn ordet har nå. Slag som ville skjult et vanlig ordpar
+(O/TKE = «og det», TP/PHER = «for mer») hoppes over.
 
     python bruk_nye_regler.py norsk_ordbank.json --vipe vipe_main.json --uttale uttale_nb.tsv -o norsk_ordbank.json
 
@@ -51,6 +51,43 @@ def regelforslag(ord_, gammelt):
     return ut[:15]
 
 
+def omskriv(ord_, slag):
+    """Skriver om et eksisterende slag etter de nye reglene, uten å endre resten av slaget (brukes for
+    Vipe, der slagene er laget for hånd): ...EUPB(S) -> ...-G(S) for «ing», TPOR -> TP for «for»
+    (og TP + vokalslag slås sammen). Returnerer det nye slaget eller None."""
+    k = {t: G.tolk_slag(t)[0] for t in ("EU", "-PB", "-G", "-S", "TP", "TPOR")}
+    deler = [G.tolk_slag(d) for d in slag.split("/")]
+    if not all(d and len(d) == 1 for d in deler):
+        return None
+    deler = [d[0] for d in deler]
+    ing_igjen = ord_.lower().count("ing")
+    for_igjen = len(G._forstavelse_posisjoner(ord_.lower(), "for"))
+    ut, endret = [], False
+    # bakfra: -ing står oftest sist (andregradsligning: lig + ning -> bare ning endres)
+    for d in reversed(deler):
+        venstre = {x for x in d if x < G.M0}
+        midt = {x for x in d if G.M0 <= x < G.H0}
+        hoyre = {x for x in d if x >= G.H0}
+        if (ing_igjen and venstre and midt == set(k["EU"]) and k["-PB"] <= hoyre
+                and hoyre - k["-PB"] <= k["-S"]):
+            d = frozenset(venstre | k["-G"] | (hoyre - k["-PB"]))
+            ing_igjen -= 1
+            endret = True
+        elif for_igjen and d == k["TPOR"]:
+            d = k["TP"]
+            for_igjen -= 1
+            endret = True
+        ut.insert(0, d)
+    # TP + slag som begynner med vokal -> ett slag (TP/AN -> TPAN)
+    i = 0
+    while i < len(ut) - 1:
+        if ut[i] == k["TP"] and ut[i + 1] and min(ut[i + 1]) >= G.M0 and not (ut[i] & ut[i + 1]):
+            ut[i:i + 2] = [ut[i] | ut[i + 1]]
+            endret = True
+        i += 1
+    return "/".join(G.slag_tekst(d) for d in ut) if endret else None
+
+
 def bret_inn(slag, tast):
     """Legger en endelsestast inn i siste slag (TKAG + -N = TKAGN), eller None."""
     deler = slag.split("/")
@@ -85,6 +122,10 @@ def main():
     ap.add_argument("--vipe", action="append", default=[])
     ap.add_argument("--uttale", default="uttale_nb.tsv")
     ap.add_argument("--ordliste", default=O.ORDLISTE_NAVN)
+    ap.add_argument("--omskriv", action="store_true",
+                    help="skriv om de gamle slagene (EUPB -> -G, TPOR -> TP) i stedet for å lage nye etter reglene")
+    ap.add_argument("--behold-gamle", action="store_true",
+                    help="legg det nye slaget til ved siden av det gamle i stedet for å bytte (f.eks. for Vipe)")
     ap.add_argument("-o", "--ut")
     a = ap.parse_args()
     G.last_uttale(a.uttale)
@@ -110,20 +151,24 @@ def main():
     nye, endringer = {}, []
     for ord_ in berort:
         gammelt = gjeldende[ord_]
-        forslag = endelsesforslag(ord_, nye, endelser) + regelforslag(ord_, gammelt)
+        if a.omskriv:
+            forslag = [f for f in [omskriv(ord_, gammelt)] if f]
+        else:
+            forslag = endelsesforslag(ord_, nye, endelser) + regelforslag(ord_, gammelt)
         beste = None
         for nr, slag in enumerate(forslag):
             if slag == gammelt or (slag in alle and alle[slag] != ord_):
                 continue
-            if FK.skjuler_ordpar(slag, alle, funksjonsord):
+            if FK.skjuler_ordpar(slag, alle, funksjonsord, O.ORD):
                 continue
             nokkel = (slag.count("/"), nr)
             if beste is None or nokkel < beste[0]:
                 beste = (nokkel, slag)
         if beste and beste[1].count("/") <= gammelt.count("/"):
             nytt = beste[1]
-            del ordbok[gammelt]
-            alle.pop(gammelt, None)
+            if not a.behold_gamle:
+                del ordbok[gammelt]
+                alle.pop(gammelt, None)
             ordbok[nytt] = ord_
             alle[nytt] = ord_
             nye[ord_] = nytt

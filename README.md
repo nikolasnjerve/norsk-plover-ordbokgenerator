@@ -129,7 +129,8 @@ Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne
 - **for → `TP`**, først i ordet og først i et ledd (forsoningsforsøk `TP/SO/TPH-GS/TP/SOUBG`), når
   for er en forstavelse: trykklett i uttalefilen (for.an.dring, 010) eller resten er et ord
   (forsøk, forsvar). Begynner resten med vokal, blir `TP` forlyd i neste slag: forandring
-  `TPAN/TKR-G`, foreldre `TPEL/TKRE`. Former, forming og forum skrives som før.
+  `TPAN/TKR-G`, foreldre `TPEL/TKRE`. Det er ingen unntak, men slag som ville gitt et vanlig
+  ordpar, brukes ikke: former blir ikke `TP/PHER`, fordi det er «for mer» (se `frasekonflikter.py`).
   Står i `FORSTAVELSER` i `regler.py`.
 - **-ing → konsonant + `-G`**, uten vokal, i alle stavelser (ring `R-G`, regning `REG/TPH-G`).
   En binde-s kommer på samme slag, som i Vipe (beslutnings `PVE/SHRUT/TPH-GS`):
@@ -140,6 +141,8 @@ Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne
 - `bruk_nye_regler.py` gir ordene i en ferdig ordbok nye slag etter slike regelendringer (bare
   når det ikke gir flere slag og slaget er ledig), og bøyninger følger grunnordet
   (forsoningsdag + -en = `.../TKAGN`). Kjør `fjern_boyninger.py` etterpå.
+  Med `--omskriv --behold-gamle` skrives de eksisterende slagene om i stedet (`EUPB` → `-G`,
+  `TPOR` → `TP`), og det nye slaget legges til ved siden av det gamle. Det er brukt på Vipe.
 
 ## Bøyninger med Vipes stavingsregler
 

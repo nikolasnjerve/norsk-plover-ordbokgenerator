@@ -554,28 +554,12 @@ def skrivemaater(lav):
     return [(lav, frozenset())]
 
 
-_BOYNING = {"", "e", "er", "en", "et", "ene", "a", "s", "es", "ing", "ingen", "inger", "ingene", "t", "te",
-            "de", "ende", "ert", "erte", "ere", "est", "este"}
-
-
 def _forstavelse_ok(komp, fs):
-    """Er fs (for) en forstavelse i komp? Nei for form + er (former), forum (trykk på for, resten
-    er ikke et ord). Ja når for er trykklett (for.an.dring, 010) eller resten er et ord (forsøk)."""
+    """Kan fs (for) skrives med eget slag først i komp? Ja når resten har en vokal. Ord der det gir
+    en konflikt med et ordpar (former = TP/PHER = «for mer»), sorteres bort der slagene velges
+    (frasekonflikter.skjuler_ordpar)."""
     rest = komp[len(fs):]
-    if len(rest) < 2 or not any(c in R.VOKALBOKSTAVER for c in rest):
-        return False
-    for n in range(len(fs) + 1, len(fs) + 3):
-        if _er_kjent_ord(komp[:n]) and komp[n:] in _BOYNING:
-            return False  # form + er, fort + en
-    trykk = TRYKK_AUTO.get(komp)
-    if trykk is None:
-        for n in range(len(komp) - 1, len(fs) + 2, -1):
-            if komp[:n] in TRYKK_AUTO:
-                trykk = TRYKK_AUTO[komp[:n]]
-                break
-    if trykk is None:
-        return True
-    return trykk[:1] == "0" or any(_er_kjent_ord(rest[:n]) for n in range(len(rest), 2, -1))
+    return len(rest) >= 2 and any(c in R.VOKALBOKSTAVER for c in rest)
 
 
 def _forstavelse_posisjoner(lav, fs):
@@ -769,7 +753,7 @@ def ledd_endringer(ledd_ord, ordbok_lister, brukte_slag):
                         break
                     n += 1
                 return n
-            beste = max(ledige, key=lambda t: (felles(t), -ledige.index(t)))
+            beste = min(ledige, key=lambda t: (t.count("/"), -felles(t), ledige.index(t)))  # færrest slag først
             brukt.add(beste)
             ut.append((ord_, navn, gammelt, beste))
             sett.add((ord_, navn))

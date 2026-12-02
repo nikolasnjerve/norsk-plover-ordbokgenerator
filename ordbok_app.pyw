@@ -234,7 +234,7 @@ class App:
 
         class _Oppslag:
             get = staticmethod(lambda s: self.ordbok.get(s) or self.hoved.get(s))
-        par = FK.skjuler_ordpar(slag, _Oppslag, FB.funksjonsord())
+        par = FK.skjuler_ordpar(slag, _Oppslag, FB.funksjonsord(), O.ORD)
         return f"{par[0]} {par[1]}" if par else None
 
     def plover_boyning(self, slag):

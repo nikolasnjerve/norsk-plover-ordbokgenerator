@@ -26,14 +26,25 @@ def les_funksjonsord(sti):
         return {l.strip().lower() for l in f if l.strip() and not l.startswith("#")}
 
 
-def skjuler_ordpar(slag, alle, funksjonsord):
-    """(vanlig ord, ordet slaget står for) hvis slaget er «vanlig ord + endelsesslag», ellers None."""
+VANLIGE = 2000  # ord blant de 2000 vanligste (rang i norske_ord.txt) regnes som vanlige
+
+
+def skjuler_ordpar(slag, alle, funksjonsord, rang=None):
+    """(ord 1, ord 2) hvis slaget også er et vanlig ordpar, ellers None:
+    - funksjonsord + endelsesslag (O/TKE = «og det»), og
+    - med rang: funksjonsord (eller «for») + et av de vanligste ordene (TP/PHER = «for mer»)."""
     deler = slag.rsplit("/", 1)
-    if len(deler) != 2 or deler[1] not in ENDELSESLAG:
-        return None
-    forran = alle.get(deler[0])
-    if forran and forran.lower() in funksjonsord:
-        return forran, ENDELSESLAG[deler[1]]
+    if len(deler) == 2 and deler[1] in ENDELSESLAG:
+        forran = alle.get(deler[0])
+        if forran and forran.lower() in funksjonsord:
+            return forran, ENDELSESLAG[deler[1]]
+    if rang:
+        biter = slag.split("/")
+        for i in range(1, len(biter)):
+            forran, etter = alle.get("/".join(biter[:i])), alle.get("/".join(biter[i:]))
+            if (forran and etter and (forran.lower() in funksjonsord or forran.lower() == "for")
+                    and etter.isalpha() and rang.get(etter.lower(), 10 ** 9) <= VANLIGE):
+                return forran, etter
     return None
 
 
