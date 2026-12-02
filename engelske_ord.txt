@@ -43,3 +43,19 @@ with
 world
 you
 young
+# Engelske stavemåter og navn som også er vanlige engelske ord
+norwegian
+scandinavian
+nordic
+color
+who
+if
+me
+will
+may
+bill
+hotel
+internet
+cafe
+garage
+tour
