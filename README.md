@@ -124,6 +124,19 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
 
 Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne ord foran de genererte.
 
+## Forstavelsen for og -ing inni ordet
+
+- **for → `TP`** når for er en trykklett forstavelse (uttalefilen: for.so.ning, trykk 010):
+  forsoning `TP/SOGN`, forklaring `TP/KHRARG`. Former, forum og forsvar (trykk på for) skrives som
+  før. Sammensatte ord uten uttale avgjøres av ordet de begynner med (forsoningsdagen → forsoning).
+  Står i `FORSTAVELSER` i `regler.py`.
+- **-ing inni ordet → konsonant + `-G`**, uten vokal, og en binde-s kommer på samme slag, som i
+  Vipe (beslutnings `PVE/SHRUT/TPH-GS`): forsoningsdagen `TP/SO/TPH-GS/TKAGN`, avdelingsleder
+  `AF/TKE/HR-GS/...`. Gjelder ikke første stavelse (tingsrett, kringsatt). `ING_INNI` i `regler.py`.
+- `bruk_nye_regler.py` gir ordene i en ferdig ordbok nye slag etter slike regelendringer (bare
+  når det ikke gir flere slag), og bøyninger følger grunnordet (forsoningsdag + -en = `.../TKAGN`).
+  Kjør `fjern_boyninger.py` etterpå.
+
 ## Bøyninger med Vipes stavingsregler
 
 Vipe har stavingsregler og en norsk ordliste (`norske_ord.txt`), så Plover limer endelser riktig

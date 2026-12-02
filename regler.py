@@ -124,6 +124,15 @@ ENDELSER_ALTERNATIV = {
 }
 
 
+# «ing» inni ordet skrives med -G på slaget med konsonanten foran, uten vokal, og en binde-s
+# kommer på samme slag: forsoningsdagen -> TP/SO/TPH-GS/TKAGN (som Vipe: beslutnings = PVE/SHRUT/TPH-GS).
+ING_INNI = True
+
+# Trykklette forstavelser med eget slag (førstevalg): for -> TP (forsoning -> TP/SO/...).
+# Brukes når uttalefilen viser at forstavelsen er trykklett (for.so.ning, trykk 010), eller når
+# ordet begynner med et slikt ord (forsoningsdagen -> forsoning). Former og forum får ikke TP.
+FORSTAVELSER = {"for": "TP"}
+
 # False: reglene fra regnearket er førstevalg, endelser og forstavelser fra Vipe er reserve.
 # True: Vipe-formene konkurrerer fritt, og den korteste skrivemåten vinner (arbeidsplass -> ARBS/PHRAS).
 VIPE_SOM_FORSTEVALG = False

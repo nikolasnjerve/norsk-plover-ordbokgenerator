@@ -196,7 +196,7 @@ def vokal_valg(nukleus):
 UTLYD_SLUTT = {**R.UTLYD, **R.UTLYD_ORDSLUTT}
 
 
-def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=False):
+def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=False, forste=False):
     """Alle slag for én stavelse: liste av (tastesett, straff, merknad).
     ordslutt: stavelsen står sist i ordet (eller sist foran en endelse)."""
     ut = []
@@ -205,6 +205,15 @@ def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=Fal
         u_alt = koder_klynge(kollaps_dobbel(utlyd), UTLYD_SLUTT, "H", "slutt")
     else:
         u_alt = koder_klynge(kollaps_dobbel(utlyd), R.UTLYD, "H")
+    # «ing» inni ordet: konsonanten foran + -G (+ -S for binde-s), uten vokal (nings -> TPH-GS)
+    if (getattr(R, "ING_INNI", False) and nukleus == "i" and not ordslutt and not forste and forlyd
+            and utlyd[:2] == "ng" and utlyd[2:] in ("", "s")):
+        hoyre = taster("G", "H") | (taster("S", "H") if utlyd[2:] == "s" else frozenset())
+        for fk, fb, fa, fv, fm in f_alt:
+            if fk & hoyre or hoyre & ekstra_utlyd:
+                continue
+            merknad = {"ing skrevet -G"} | ({"løses manuelt"} if fm else set()) | ({"viker"} if fv else set())
+            ut.append((fk | hoyre | ekstra_utlyd, 3 * fb + 2 * fa - (8 if utlyd[2:] else 2), frozenset(merknad)))
     for (fk, fb, fa, fv, fm), (vk, vh, vs), (uk, ub, ua, uv, um) in product(f_alt, vokal_valg(nukleus), u_alt):
         hoyre = uk | vh
         if (uk & vh) or (hoyre & ekstra_utlyd) or (uk & vk) or (fk & (uk | vk)):
@@ -297,7 +306,7 @@ def kandidater(ord_):
             for j, (f, n, u) in enumerate(stavelser):
                 siste = j == len(stavelser) - 1
                 e = ekstra if siste else frozenset()
-                alt = stavelse_slag(f, n, u, e, ordslutt=siste)
+                alt = stavelse_slag(f, n, u, e, ordslutt=siste, forste=(j == 0))
                 if not alt:
                     break
                 per_stavelse.append(sorted(alt, key=lambda x: x[1])[:4])
@@ -329,6 +338,19 @@ def kandidater(ord_):
                 reserve = 0 if R.VIPE_SOM_FORSTEVALG else 600
                 legg_til(tuple(foran) + slag, straff + 10 * len(foran) + alt_nr + reserve,
                          merknad | {"forstavelse fra Vipe"})
+
+    # Trykklette forstavelser med eget slag (for -> TP): førstevalg når uttalen sier at de er trykklette.
+    for forstavelse, tekst in getattr(R, "FORSTAVELSER", {}).items():
+        rest = ord_[len(forstavelse):]
+        if not (ord_.startswith(forstavelse) and len(rest) >= 2 and any(c in R.VOKALBOKSTAVER for c in rest)
+                and _trykklett_forstavelse(ord_, forstavelse)):
+            continue
+        foran = tolk_slag(tekst)
+        if not foran:
+            continue
+        rest = med_grenser(rest, frozenset(p - len(forstavelse) for p in grenser if p > len(forstavelse)))
+        for slag, straff, merknad in [k for k in kandidater(rest) if k[1] < 1000][:3]:
+            legg_til(tuple(foran) + slag, straff + 10 * len(foran) - 5, merknad | {"forstavelse " + forstavelse})
 
     # Endelser og forstavelser er første reserve: rett etter førstevalget, foran andre varianter.
     ENDELSE = {"endelse fra Vipe", "endelse som eget slag", "forstavelse fra Vipe"}
@@ -508,6 +530,20 @@ def skrivemaater(lav):
                 ut.reverse()  # journalist: ou er ingen norsk diftong -> skriv etter uttale
         return ut
     return [(lav, frozenset())]
+
+
+def _trykklett_forstavelse(lav, forstavelse):
+    """Sier uttalen at ordet begynner med forstavelsen som egen, trykklett stavelse (for.so.ning, 010)?
+    Ord uten uttale (forsoningsdagen) avgjøres av det lengste ordet i starten som har uttale."""
+    def sjekk(w):
+        u, t = UTTALE_AUTO.get(w), TRYKK_AUTO.get(w)
+        return bool(u and t and u[0].startswith(forstavelse + ".") and t[:1] == "0")
+    if lav in UTTALE_AUTO:
+        return sjekk(lav)
+    for n in range(len(lav) - 1, len(forstavelse) + 2, -1):
+        if lav[:n] in UTTALE_AUTO:
+            return sjekk(lav[:n])
+    return False
 
 
 def _vanlige_kandidater(lav):
