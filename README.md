@@ -143,6 +143,9 @@ som stopper dem (f.eks. rock: ck sist).
 ## Tilpassing i `regler.py`
 
 - `FASTE_SLAG`: egne korte slag (briefs) som går foran alt annet, f.eks. `"i": "*EU"`.
+  Ord som begynner med et fast ord (minst fem bokstaver), bruker det faste slaget for den delen:
+  aluminium `AL/PHEUN/SKVRUPL` gir aluminiumsboks `AL/PHEUN/SKVRUPLS/PVOBGS` og aluminiumen
+  `AL/PHEUN/SKVRUPLN`.
 - `UTTALE`: ord som skrives etter uttale, f.eks. `"quiz": "kvis"`.
 - `VIKEPLIKT`: skrivemåter som viker for andre ord.
 - `MANUELL_KONFLIKT`: bokstavgrupper der konflikter løses manuelt (lm).

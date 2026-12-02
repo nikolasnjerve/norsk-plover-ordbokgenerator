@@ -502,13 +502,73 @@ def skrivemaater(lav):
     return [(lav, frozenset())]
 
 
-def kandidater_for(lav):
-    """Kandidater for et ord etter skrivemåtene over: første skrivemåte som gir noe."""
+def _vanlige_kandidater(lav):
     for form, merknad in skrivemaater(lav):
         kand = kandidater(form)
         if kand:
             return form, tuple((s, st, m | merknad) for s, st, m in kand)
     return skrivemaater(lav)[0][0], ()
+
+
+def _er_kjent_ord(ord_):
+    return ord_ in UTTALE_AUTO or ord_ in R.UTTALE or ord_ in R.FASTE_SLAG
+
+
+def faste_ledd(lav):
+    """Kandidater for ord som begynner med et ord fra FASTE_SLAG (minst 5 bokstaver):
+    det faste slaget for den delen + resten etter reglene.
+    aluminiumsboks -> AL/PHEUN/SKVRUPLS/PVOBGS, aluminiumen -> AL/PHEUN/SKVRUPLN."""
+    ut = []
+    for fast, tekst in R.FASTE_SLAG.items():
+        if len(fast) < 5 or not lav.startswith(fast) or lav == fast:
+            continue
+        foran = tolk_slag(tekst)
+        if not foran:
+            continue
+        foran = tuple(foran)
+        rest = lav[len(fast):]
+        merk = frozenset({f"fast slag for {fast}"})
+        forslag = []  # (slag, straff)
+        endelser = dict(R.ENDELSER_ALTERNATIV)
+        for e, streng in R.ENDELSER.items():
+            endelser.setdefault(e, "-" + streng)
+        if rest in endelser and tolk_slag(endelser[rest]):
+            keys = tolk_slag(endelser[rest])[0]
+            if all(k >= H0 for k in keys) and not (foran[-1] & keys):
+                forslag.append((foran[:-1] + (foran[-1] | keys,), 0))
+            forslag.append((foran + (keys,), 1))
+        else:
+            # binde-s (aluminiumsboks) eller s som hører til neste ord (aluminiumsulfat)
+            bindes = rest.startswith("s") and len(rest) > 2 and any(c in R.VOKALBOKSTAVER for c in rest[1:])
+            mulige = []
+            if bindes:
+                s_tast = frozenset(tolk_slag("-S")[0])
+                if not (foran[-1] & s_tast):
+                    mulige.append((foran[:-1] + (foran[-1] | s_tast,), rest[1:]))
+                else:
+                    mulige.append((foran + (s_tast,), rest[1:]))
+            mulige.append((foran, rest))
+            if bindes and not _er_kjent_ord(rest[1:]) and _er_kjent_ord(rest):
+                mulige.reverse()
+            for nr, (start, resten) in enumerate(mulige):
+                kand = _vanlige_kandidater(resten)[1]
+                for slag, straff, _ in [k for k in kand if k[1] < 1000][:3]:
+                    forslag.append((start + slag, nr * 5 + straff / 1000))
+        for slag, straff in forslag:
+            ut.append((slag, straff, merk))
+            if STJERNE not in slag[-1]:
+                ut.append((slag[:-1] + (slag[-1] | {STJERNE},), straff + 1000, merk | {"*"}))
+    return tuple(sorted(ut, key=lambda x: x[1]))
+
+
+def kandidater_for(lav):
+    """Kandidater for et ord etter skrivemåtene over: første skrivemåte som gir noe.
+    Ord som begynner med et ord fra FASTE_SLAG, bruker det faste slaget for den delen først."""
+    form, kand = _vanlige_kandidater(lav)
+    ledd = faste_ledd(lav)
+    if ledd:
+        return form, ledd + tuple((s, st + 5000, m) for s, st, m in kand)
+    return form, kand
 
 
 # ---------------------------------------------------------------- for appen
