@@ -36,13 +36,19 @@ class App:
     def __init__(self, rot):
         self.rot = rot
         self.sti = os.path.join(MAPPE, "egne_ord.json")
-        self.hoved_sti = os.path.join(MAPPE, "norsk.json")
         self.ordbok = les_json(self.sti)
-        self.hoved = les_json(self.hoved_sti)
-        vipe = os.path.join(MAPPE, "vipe_main.json")
-        if os.path.exists(vipe):
-            self.hoved = {**les_json(vipe), **self.hoved}
-            self.hoved_sti += " + vipe_main.json"
+        # ordbøkene det sjekkes mot, i prioritert rekkefølge: [sti, {slag: ord}]
+        self.hoved_filer = []
+        for navn in ("norsk_ordbank.json", "norsk.json", "vipe_main.json"):
+            sti = os.path.join(MAPPE, navn)
+            if os.path.exists(sti):
+                self.hoved_filer.append([sti, les_json(sti)])
+                if navn == "norsk_ordbank.json":
+                    break  # den store ordboken erstatter testordboken
+        if os.path.exists(os.path.join(MAPPE, "vipe_main.json")) and \
+                not any(f[0].endswith("vipe_main.json") for f in self.hoved_filer):
+            self.hoved_filer.append([os.path.join(MAPPE, "vipe_main.json"), les_json(os.path.join(MAPPE, "vipe_main.json"))])
+        self.bygg_hoved()
         self.endret = False
         self.redigerer = None  # slaget som redigeres, eller None
         # uttalefil fra lag_uttale.py (NB Uttale): skriv ord etter uttale hvis den finnes
@@ -73,6 +79,7 @@ class App:
         fil.add_separator()
         fil.add_command(label="Velg ordbøker å sjekke mot (f.eks. Vipe)…", command=self.velg_hoved)
         fil.add_command(label="Legg til flere ord…", accelerator="Ctrl+L", command=self.flere_ord)
+        fil.add_command(label="Bruk slaget i sammensatte ord…", command=self.ledd_fra_skjema)
         fil.add_command(label="Importer ordliste…", command=self.importer)
         fil.add_separator()
         fil.add_command(label="Avslutt", command=self.avslutt)
@@ -298,6 +305,7 @@ class App:
         self.sett_status(f"{handling}: {slag} → {ord_}")
         self.tom_skjema()
         self.oppdater_liste(marker=slag)
+        self.tilby_ledd(ord_, slag)
 
     def tom_skjema(self):
         self.redigerer = None
@@ -399,14 +407,28 @@ class App:
             self.vis_forslag()
             self.sett_status(f"Åpnet {sti}")
 
+    def bygg_hoved(self):
+        """Slår sammen ordbøkene det sjekkes mot (den første går foran) og oppdaterer det
+        generatoren vet om ordene (kjente ord og slag for delen foran et ledd)."""
+        self.hoved = {}
+        for _, d in reversed(self.hoved_filer):
+            self.hoved.update(d)
+        self.hoved_sti = " + ".join(os.path.basename(f[0]) for f in self.hoved_filer) or "ingen"
+        G.KJENTE_ORD.clear()
+        G.ORD_SLAG.clear()
+        for d in [self.ordbok] + [f[1] for f in self.hoved_filer]:
+            for slag, o in d.items():
+                lav = o.lower()
+                G.KJENTE_ORD.add(lav)
+                G.ORD_SLAG.setdefault(lav, slag)
+        G.kandidater.cache_clear()
+
     def velg_hoved(self):
         stier = filedialog.askopenfilenames(initialdir=MAPPE, filetypes=[("Plover-ordbok", "*.json")],
                                             title="Ordbøker å sjekke konflikter mot (velg en eller flere)")
         if stier:
-            self.hoved = {}
-            for sti in reversed(stier):  # den første valgte går foran
-                self.hoved.update(les_json(sti))
-            self.hoved_sti = " + ".join(os.path.basename(s) for s in stier)
+            self.hoved_filer = [[sti, les_json(sti)] for sti in stier]
+            self.bygg_hoved()
             self.oppdater_tittel()
             self.oppdater_liste()
             self.vis_forslag()
@@ -502,9 +524,146 @@ class App:
     def flere_ord(self):
         FlereOrd(self)
 
+    # ------------------------------------------------------------ ledd i sammensatte ord
+    def tilby_ledd(self, ord_, slag):
+        """Når du har gitt et ord et eget slag: tilby å bruke det i ord som inneholder ordet."""
+        lav = ord_.lower()
+        if len(lav) < 3 or not lav.isalpha():
+            return
+        vanlig = G._vanlige_kandidater(lav)[1]
+        if vanlig and "/".join(G.slag_tekst(k) for k in vanlig[0][0]) == slag:
+            return  # samme som reglene gir: ingenting nytt å spre
+        antall = sum(1 for d in [self.ordbok] + [f[1] for f in self.hoved_filer]
+                     for o in d.values() if lav in o.lower() and o.lower() != lav)
+        if antall and messagebox.askyesno(
+                "Bruke slaget i sammensatte ord?",
+                f"{antall} ord i ordbøkene inneholder «{ord_}».\n\n"
+                f"Vil du se hvordan de blir hvis «{ord_}» skrives {slag} også i dem "
+                f"(f.eks. i sammensatte ord og bøyninger)?"):
+            LeddVindu(self, lav, slag)
+
+    def ledd_fra_skjema(self):
+        ord_ = self.ord_var.get().strip()
+        slag = G.normaliser_slag(self.slag_var.get())
+        if not ord_ or not slag:
+            messagebox.showinfo("Bruk i sammensatte ord", "Skriv et ord og et gyldig slag først.")
+            return
+        LeddVindu(self, ord_.lower(), slag)
+
     def avslutt(self):
         if self.spor_lagre():
             self.rot.destroy()
+
+
+class LeddVindu:
+    """Viser og bruker endringene når et ord (sykkel) skal skrives med sitt eget slag (SOEUBLG)
+    også i alle ord som inneholder det (motorsykkel, sykkelen, sykkelstativ ...)."""
+
+    def __init__(self, app, ledd_ord, slag):
+        self.app, self.ledd_ord, self.slag = app, ledd_ord, slag
+        self.hadde = G.LEDD_SLAG.get(ledd_ord)
+        G.LEDD_SLAG[ledd_ord] = slag
+        G.kandidater.cache_clear()
+        self.vindu = tk.Toplevel(app.rot)
+        self.vindu.title(f"«{ledd_ord}» = {slag} i sammensatte ord")
+        self.vindu.geometry("900x560")
+        self.vindu.transient(app.rot)
+        self.vindu.protocol("WM_DELETE_WINDOW", self.avbryt)
+
+        ramme = ttk.Frame(self.vindu, padding=10)
+        ramme.pack(fill="both", expand=True)
+        ramme.columnconfigure(0, weight=1)
+        ramme.rowconfigure(1, weight=1)
+        self.info = ttk.Label(ramme, text="Finner ord …")
+        self.info.grid(row=0, column=0, sticky="w", pady=(0, 6))
+        self.tre = ttk.Treeview(ramme, columns=("med", "ord", "ordbok", "gammelt", "nytt"), show="headings",
+                                selectmode="extended")
+        for kol, tekst, bredde in (("med", "Med", 45), ("ord", "Ord", 200), ("ordbok", "Ordbok", 150),
+                                   ("gammelt", "Nå", 220), ("nytt", "Nytt", 220)):
+            self.tre.heading(kol, text=tekst)
+            self.tre.column(kol, width=bredde, anchor="w")
+        self.tre.grid(row=1, column=0, sticky="nsew")
+        rull = ttk.Scrollbar(ramme, orient="vertical", command=self.tre.yview)
+        rull.grid(row=1, column=1, sticky="ns")
+        self.tre.configure(yscrollcommand=rull.set)
+        self.tre.bind("<space>", lambda e: self.veksle())
+        nede = ttk.Frame(ramme)
+        nede.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        ttk.Button(nede, text="Ta med / hopp over", command=self.veksle).pack(side="left")
+        ttk.Button(nede, text="Avbryt", command=self.avbryt).pack(side="right")
+        self.bruk_knapp = ttk.Button(nede, text="Bruk endringene", command=self.bruk)
+        self.bruk_knapp.pack(side="right", padx=6)
+        ttk.Label(ramme, text="Ordene i Vipe er slått av som standard. Mellomrom slår av/på. "
+                              "Ordbøkene får en sikkerhetskopi (.bak) før de endres.",
+                  foreground="#666").grid(row=3, column=0, sticky="w", pady=(6, 0))
+        self.finn()
+
+    def finn(self):
+        lister = [("egne ord", self.app.ordbok)] + [(os.path.basename(sti), d) for sti, d in self.app.hoved_filer]
+        brukt = set(self.app.ordbok) | set(self.app.hoved)
+        self.endringer = {}
+        for nr, (ord_, navn, gammelt, nytt) in enumerate(G.ledd_endringer(self.ledd_ord, lister, brukt)):
+            iid = str(nr)
+            self.endringer[iid] = {"ord": ord_, "navn": navn, "gammelt": gammelt, "nytt": nytt,
+                                   "ok": not navn.lower().startswith("vipe")}
+            self.tre.insert("", "end", iid=iid)
+            self.vis(iid)
+        self.oppdater_info()
+
+    def vis(self, iid):
+        e = self.endringer[iid]
+        self.tre.item(iid, values=("✓" if e["ok"] else "–", e["ord"], e["navn"], e["gammelt"], e["nytt"]))
+
+    def oppdater_info(self):
+        med = sum(1 for e in self.endringer.values() if e["ok"])
+        self.info.config(text=f"{len(self.endringer)} ord kan skrives med {self.slag} for «{self.ledd_ord}». "
+                              f"{med} er valgt. Ingen av de nye slagene er i bruk fra før.")
+        self.bruk_knapp.config(text=f"Bruk endringene ({med})")
+
+    def veksle(self):
+        for iid in self.tre.selection():
+            self.endringer[iid]["ok"] = not self.endringer[iid]["ok"]
+            self.vis(iid)
+        self.oppdater_info()
+
+    def bruk(self):
+        valgt = [e for e in self.endringer.values() if e["ok"]]
+        filer = {os.path.basename(sti): (sti, d) for sti, d in self.app.hoved_filer}
+        endret_filer = set()
+        for e in valgt:
+            if e["navn"] == "egne ord":
+                d = self.app.ordbok
+            else:
+                sti, d = filer[e["navn"]]
+                endret_filer.add(sti)
+            if d.get(e["gammelt"]) == e["ord"]:
+                del d[e["gammelt"]]
+            d[e["nytt"]] = e["ord"]
+        for sti, d in self.app.hoved_filer:
+            if sti in endret_filer:
+                kopi = sti + ".bak"
+                if not os.path.exists(kopi):
+                    with open(sti, encoding="utf-8") as f, open(kopi, "w", encoding="utf-8") as k:
+                        k.write(f.read())
+                with open(sti, "w", encoding="utf-8") as f:
+                    json.dump(dict(sorted(d.items())), f, ensure_ascii=False, indent=0)
+        if any(e["navn"] == "egne ord" for e in valgt):
+            self.app.merk_endret()
+        G.lagre_ledd()  # regelen huskes, også når ordboken lages på nytt
+        self.app.bygg_hoved()
+        self.app.oppdater_tittel()
+        self.app.oppdater_liste()
+        self.app.sett_status(f"«{self.ledd_ord}» = {self.slag}: endret {len(valgt)} ord "
+                             f"({len(endret_filer)} ordbøker lagret, regelen lagret i ledd_slag.json).")
+        self.vindu.destroy()
+
+    def avbryt(self):
+        if self.hadde is None:
+            G.LEDD_SLAG.pop(self.ledd_ord, None)
+        else:
+            G.LEDD_SLAG[self.ledd_ord] = self.hadde
+        G.kandidater.cache_clear()
+        self.vindu.destroy()
 
 
 class FlereOrd:

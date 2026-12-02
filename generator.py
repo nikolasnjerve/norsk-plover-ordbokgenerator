@@ -513,55 +513,148 @@ def _vanlige_kandidater(lav):
     return skrivemaater(lav)[0][0], ()
 
 
+# Ledd-slag: egne slag for ord som også skal brukes inni sammensatte ord (sykkel -> motorsykkel).
+# Lagres i ledd_slag.json ved siden av generatoren; appen legger til nye når du ber om det.
+LEDD_SLAG = {}
+KJENTE_ORD = set()  # ekstra kjente ord (f.eks. ordene i ordbøkene appen har lastet)
+ORD_SLAG = {}       # ord -> slag fra ordbøkene, brukes for delen foran et ledd (motor-, barne-)
+LEDD_STI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ledd_slag.json")
+
+
+def last_ledd(sti=LEDD_STI):
+    if os.path.exists(sti):
+        with open(sti, encoding="utf-8") as f:
+            LEDD_SLAG.update(json.load(f))
+    return len(LEDD_SLAG)
+
+
+def lagre_ledd(sti=LEDD_STI):
+    with open(sti, "w", encoding="utf-8") as f:
+        json.dump(dict(sorted(LEDD_SLAG.items())), f, ensure_ascii=False, indent=1)
+
+
 def _er_kjent_ord(ord_):
-    return ord_ in UTTALE_AUTO or ord_ in R.UTTALE or ord_ in R.FASTE_SLAG
+    return (ord_ in UTTALE_AUTO or ord_ in R.UTTALE or ord_ in R.FASTE_SLAG
+            or ord_ in LEDD_SLAG or ord_ in KJENTE_ORD)
 
 
-def faste_ledd(lav):
-    """Kandidater for ord som begynner med et ord fra FASTE_SLAG (minst 5 bokstaver):
-    det faste slaget for den delen + resten etter reglene.
-    aluminiumsboks -> AL/PHEUN/SKVRUPLS/PVOBGS, aluminiumen -> AL/PHEUN/SKVRUPLN."""
+def _ledd():
+    """Alle ord med faste slag som kan brukes som ledd (minst 5 bokstaver)."""
+    ut = {f: t for f, t in R.FASTE_SLAG.items() if len(f) >= 5}
+    ut.update({f: t for f, t in LEDD_SLAG.items() if len(f) >= 3})
+    return ut
+
+
+def _forledd(forran):
+    """Slag for delen foran et ledd (motor i motorsykkel), eller None hvis den ikke er et ord.
+    En binde-s eller binde-e etter et kjent ord er lov (sikkerhets-, barne-)."""
+    if not forran:
+        return [()]
+    if not (_er_kjent_ord(forran) or (forran[-1] in "se" and _er_kjent_ord(forran[:-1]))):
+        return None
     ut = []
-    for fast, tekst in R.FASTE_SLAG.items():
-        if len(fast) < 5 or not lav.startswith(fast) or lav == fast:
+    if forran in ORD_SLAG:  # slik ordet står i ordbøkene dine
+        t = tolk_slag(ORD_SLAG[forran])
+        if t:
+            ut.append(tuple(t))
+    if forran[-1] == "s" and _er_kjent_ord(forran[:-1]):
+        kand = _vanlige_kandidater(forran[:-1])[1]
+        if kand:
+            st = kand[0][0]
+            s_tast = frozenset(tolk_slag("-S")[0])
+            if not (st[-1] & s_tast):
+                ut.append(st[:-1] + (st[-1] | s_tast,))
+    kand = _vanlige_kandidater(forran)[1]
+    ut += [k[0] for k in kand if k[1] < 1000][:2]
+    return ut or None
+
+
+def faste_ledd(lav, bare=None):
+    """Kandidater for ord som inneholder et ord med fast slag, først, inni eller sist:
+    delen foran (hvis noen) + det faste slaget + resten etter reglene.
+    aluminiumsboks -> AL/PHEUN/SKVRUPLS/PVOBGS, aluminiumen -> AL/PHEUN/SKVRUPLN,
+    motorsykkel -> motor + slaget for sykkel (når sykkel har et ledd-slag).
+    bare: bruk bare dette leddet."""
+    ut = []
+    ledd = _ledd()
+    if bare is not None:
+        ledd = {bare: ledd[bare]} if bare in ledd else {}
+    for fast, tekst in ledd.items():
+        pos = lav.find(fast)
+        if pos < 0 or lav == fast:
             continue
-        foran = tolk_slag(tekst)
-        if not foran:
+        foran_ledd = _forledd(lav[:pos])
+        if foran_ledd is None:
             continue
-        foran = tuple(foran)
-        rest = lav[len(fast):]
+        fast_slag = tolk_slag(tekst)
+        if not fast_slag:
+            continue
+        rest = lav[pos + len(fast):]
         merk = frozenset({f"fast slag for {fast}"})
         forslag = []  # (slag, straff)
-        endelser = dict(R.ENDELSER_ALTERNATIV)
-        for e, streng in R.ENDELSER.items():
-            endelser.setdefault(e, "-" + streng)
-        if rest in endelser and tolk_slag(endelser[rest]):
-            keys = tolk_slag(endelser[rest])[0]
-            if all(k >= H0 for k in keys) and not (foran[-1] & keys):
-                forslag.append((foran[:-1] + (foran[-1] | keys,), 0))
-            forslag.append((foran + (keys,), 1))
-        else:
-            # binde-s (aluminiumsboks) eller s som hører til neste ord (aluminiumsulfat)
-            bindes = rest.startswith("s") and len(rest) > 2 and any(c in R.VOKALBOKSTAVER for c in rest[1:])
-            mulige = []
-            if bindes:
-                s_tast = frozenset(tolk_slag("-S")[0])
-                if not (foran[-1] & s_tast):
-                    mulige.append((foran[:-1] + (foran[-1] | s_tast,), rest[1:]))
-                else:
-                    mulige.append((foran + (s_tast,), rest[1:]))
-            mulige.append((foran, rest))
-            if bindes and not _er_kjent_ord(rest[1:]) and _er_kjent_ord(rest):
-                mulige.reverse()
-            for nr, (start, resten) in enumerate(mulige):
-                kand = _vanlige_kandidater(resten)[1]
-                for slag, straff, _ in [k for k in kand if k[1] < 1000][:3]:
-                    forslag.append((start + slag, nr * 5 + straff / 1000))
+        for f_nr, forslag_foran in enumerate(foran_ledd):
+            foran = tuple(forslag_foran) + tuple(fast_slag)
+            grunn = f_nr * 3
+            if not rest:
+                forslag.append((foran, grunn))
+                continue
+            endelser = dict(R.ENDELSER_ALTERNATIV)
+            for e, streng in R.ENDELSER.items():
+                endelser.setdefault(e, "-" + streng)
+            if rest in endelser and tolk_slag(endelser[rest]):
+                keys = tolk_slag(endelser[rest])[0]
+                if all(k >= H0 for k in keys) and not (foran[-1] & keys):
+                    forslag.append((foran[:-1] + (foran[-1] | keys,), grunn))
+                forslag.append((foran + (keys,), grunn + 1))
+            else:
+                # binde-s (aluminiumsboks) eller s som hører til neste ord (aluminiumsulfat)
+                bindes = rest.startswith("s") and len(rest) > 2 and any(c in R.VOKALBOKSTAVER for c in rest[1:])
+                mulige = []
+                if bindes:
+                    s_tast = frozenset(tolk_slag("-S")[0])
+                    if not (foran[-1] & s_tast):
+                        mulige.append((foran[:-1] + (foran[-1] | s_tast,), rest[1:]))
+                    else:
+                        mulige.append((foran + (s_tast,), rest[1:]))
+                mulige.append((foran, rest))
+                if bindes and not _er_kjent_ord(rest[1:]) and _er_kjent_ord(rest):
+                    mulige.reverse()
+                for nr, (start, resten) in enumerate(mulige):
+                    kand = _vanlige_kandidater(resten)[1]
+                    for slag, straff, _ in [k for k in kand if k[1] < 1000][:3]:
+                        forslag.append((start + slag, grunn + nr * 5 + straff / 1000))
         for slag, straff in forslag:
             ut.append((slag, straff, merk))
             if STJERNE not in slag[-1]:
                 ut.append((slag[:-1] + (slag[-1] | {STJERNE},), straff + 1000, merk | {"*"}))
     return tuple(sorted(ut, key=lambda x: x[1]))
+
+
+def ledd_endringer(ledd_ord, ordbok_lister, brukte_slag):
+    """Hva som endres når ledd_ord skal skrives med sitt ledd-slag i alle ord som inneholder det.
+    ordbok_lister: liste av (navn, {slag: ord}). brukte_slag: alle slag som er i bruk.
+    Returnerer liste av (ord, ordbok-navn, gammelt slag, nytt slag), uten konflikter."""
+    brukt = set(brukte_slag)
+    ut = []
+    sett = set()
+    for navn, d in ordbok_lister:
+        for gammelt, ord_ in sorted(d.items(), key=lambda x: x[1].lower()):
+            lav = ord_.lower()
+            if ledd_ord not in lav or lav == ledd_ord or (ord_, navn) in sett:
+                continue
+            ledd_tekst = normaliser_slag(_ledd().get(ledd_ord, "")) or ""
+            if ledd_tekst and ("/" + ledd_tekst + "/") in ("/" + gammelt + "/"):
+                continue  # bruker allerede slaget for leddet (sykkelsete = SOEUBLG/SE/TE)
+            for slag, straff, _ in faste_ledd(lav, bare=ledd_ord):
+                tekst = "/".join(slag_tekst(k) for k in slag)
+                if tekst == gammelt:
+                    break  # har allerede riktig slag
+                if tekst not in brukt:
+                    brukt.add(tekst)
+                    ut.append((ord_, navn, gammelt, tekst))
+                    sett.add((ord_, navn))
+                    break
+    return ut
 
 
 def kandidater_for(lav):
@@ -818,6 +911,8 @@ def main():
           f"{len(rapport['kan_ikke_skrives'])} kunne ikke skrives")
     print(f"  Detaljer: {rapport_sti}")
 
+
+last_ledd()
 
 if __name__ == "__main__":
     main()

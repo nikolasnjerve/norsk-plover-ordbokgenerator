@@ -69,7 +69,7 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
 
 - Skriv et ord, så viser appen forslag fra reglene og om slaget er ledig.
 - Du kan velge et forslag eller skrive slaget selv, med V/N eller W/Z og gjerne bindestreker mellom tastene (`VEU-L/-L`, `S-T-H`).
-- Ordene lagres i `egne_ord.json`. Appen sjekker konflikter mot `norsk.json`.
+- Ordene lagres i `egne_ord.json`. Appen sjekker konflikter mot `norsk_ordbank.json` (eller `norsk.json`) og `vipe_main.json`.
 - **Legg til flere ord** (knappen, *Fil*-menyen eller Ctrl+L): lim inn en liste med ord, trykk
   *Vis forslag*, og se slagene i en tabell. Ord som finnes fra før hoppes over, konflikter løses i
   rekkefølgen du limte inn, og ord uten regel (kamp, gni) eller med konflikt kan du gi eget slag
@@ -86,6 +86,15 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
   Opptatte slag vises i grått, og appen viser om delene er egne ord hver for seg (bad + ball).
   I *Legg til flere ord* gir **Forkort valgte** de valgte ordene den første ledige forkortelsen.
 - *Fil → Importer ordliste…* legger til mange ord fra en tekstfil med første ledige slag.
+- **Bruk slaget i sammensatte ord:** gir du et ord et annet slag enn reglene foreslår (for
+  eksempel sykkel `SOEUBLG` i stedet for `SOEU/KEL`), spør appen om slaget skal brukes i alle ord
+  som inneholder ordet. Du får en liste med nåværende og nytt slag (bysykkel `PV-FRPB/SOEUBLG`,
+  sykkelen `SOEUBLGN`) og velger hvilke som skal endres. Ord fra Vipe er slått av som standard.
+  *Bruk endringene* lagrer ordbøkene (med en `.bak`-kopi første gang) og legger regelen i
+  `ledd_slag.json`, så generatoren bruker den også neste gang ordboken lages. Du kan også starte
+  det fra *Fil → Bruk slaget i sammensatte ord…*. Appen leter i `norsk_ordbank.json` (eller
+  `norsk.json`) og `vipe_main.json` i samme mappe, eller ordbøkene du velger i *Fil → Velg ordbøker*.
+  Ord der stammen endrer seg (sykler) blir ikke funnet.
 
 Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne ord foran de genererte.
 
