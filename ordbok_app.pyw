@@ -32,6 +32,16 @@ def les_json(sti):
         return json.load(f)
 
 
+def skriv_ordbok(sti, d):
+    """Lagrer en ordbok, med en sikkerhetskopi (.bak) første gang filen skrives over."""
+    kopi = sti + ".bak"
+    if os.path.exists(sti) and not os.path.exists(kopi):
+        with open(sti, encoding="utf-8") as f, open(kopi, "w", encoding="utf-8") as k:
+            k.write(f.read())
+    with open(sti, "w", encoding="utf-8") as f:
+        json.dump(dict(sorted(d.items())), f, ensure_ascii=False, indent=0)
+
+
 class App:
     def __init__(self, rot):
         self.rot = rot
@@ -51,6 +61,7 @@ class App:
         self.bygg_hoved()
         self.endret = False
         self.redigerer = None  # slaget som redigeres, eller None
+        self.redigerer_fil = None  # (sti, ordbok, gammelt slag) når et ord fra en annen ordbok redigeres
         # uttalefil fra lag_uttale.py (NB Uttale): skriv ord etter uttale hvis den finnes
         self.uttale_sti = os.path.join(MAPPE, "uttale_nb.tsv")
         self.uttale_antall = G.last_uttale(self.uttale_sti) if os.path.exists(self.uttale_sti) else 0
@@ -74,6 +85,7 @@ class App:
         fil = tk.Menu(meny, tearoff=0)
         fil.add_command(label="Ny ordbok…", command=self.ny)
         fil.add_command(label="Åpne ordbok…", command=self.aapne)
+        fil.add_command(label="Gå gjennom en ordbok (JSON) og endre slag…", command=self.gaa_gjennom)
         fil.add_command(label="Lagre", accelerator="Ctrl+S", command=self.lagre)
         fil.add_command(label="Lagre som…", command=self.lagre_som)
         fil.add_separator()
@@ -144,7 +156,7 @@ class App:
         sok.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
         ttk.Label(sok, text="Søk:").pack(side="left")
         self.sok_var = tk.StringVar()
-        self.sok_var.trace_add("write", lambda *a: self.oppdater_liste())
+        self.sok_var.trace_add("write", lambda *a: self.sok_senere())
         ttk.Entry(sok, textvariable=self.sok_var).pack(side="left", fill="x", expand=True, padx=6)
         self.vis_hoved = tk.BooleanVar(value=False)
         ttk.Checkbutton(sok, text="Vis også hovedordboken", variable=self.vis_hoved,
@@ -297,10 +309,36 @@ class App:
                                            f"Hvis du legger det inn, går «{ord_}» foran når egne ord "
                                            f"ligger øverst i Plover. Fortsette?"):
                     return
+        if self.redigerer_fil and self.redigerer_fil[2] != slag:
+            sti, d, gammelt = self.redigerer_fil
+            navn = os.path.basename(sti)
+            svar = messagebox.askyesnocancel(
+                "Endre slaget",
+                f"«{ord_}» er fra {navn}.\n\nJa: endre slaget i {navn} ({gammelt} → {slag}).\n"
+                f"Nei: legg ordet til i {os.path.basename(self.sti)} i stedet.")
+            if svar is None:
+                return
+            if svar:
+                if d.get(gammelt) == ord_:
+                    del d[gammelt]
+                d[slag] = ord_
+                try:
+                    skriv_ordbok(sti, d)
+                except Exception as e:
+                    messagebox.showerror("Kunne ikke lagre", str(e))
+                    return
+                self.bygg_hoved()
+                self.sett_status(f"Endret i {navn}: {gammelt} → {slag} ({ord_}). Lagret.")
+                self.tom_skjema()
+                self.oppdater_liste()
+                self.tilby_ledd(ord_, slag)
+                return
         if self.redigerer and self.redigerer != slag:
             self.ordbok.pop(self.redigerer, None)
         self.ordbok[slag] = ord_
         self.merk_endret()
+        if any(f[1] is self.ordbok for f in self.hoved_filer):
+            self.bygg_hoved()  # ordboken som er åpnet, er også en av dem det sjekkes mot
         handling = "Endret" if self.redigerer else "La til"
         self.sett_status(f"{handling}: {slag} → {ord_}")
         self.tom_skjema()
@@ -309,6 +347,7 @@ class App:
 
     def tom_skjema(self):
         self.redigerer = None
+        self.redigerer_fil = None
         self.legg_knapp.config(text="Legg til")
         self.ord_var.set("")
         self.slag_var.set("")
@@ -331,14 +370,19 @@ class App:
         rader.sort()
         for _, ord_, slag, navn in rader[:MAKS_RADER]:
             iid = f"{navn}\t{slag}"
-            self.tre.insert("", "end", iid=iid, values=(ord_, slag, "egne" if navn == "egne" else "hoved"))
-        tekst = f"{len(self.ordbok)} egne ord"
+            self.tre.insert("", "end", iid=iid, values=(ord_, slag, os.path.basename(self.sti) if navn == "egne" else self.fil_for(slag)))
+        tekst = f"{len(self.ordbok)} ord i {os.path.basename(self.sti)}"
         if len(rader) > MAKS_RADER:
             tekst += f"  (viser {MAKS_RADER} av {len(rader)} treff – søk for å snevre inn)"
         self.antall.config(text=tekst)
         if marker and self.tre.exists(f"egne\t{marker}"):
             self.tre.selection_set(f"egne\t{marker}")
             self.tre.see(f"egne\t{marker}")
+
+    def sok_senere(self):
+        if getattr(self, "_sok_jobb", None):
+            self.rot.after_cancel(self._sok_jobb)
+        self._sok_jobb = self.rot.after(250, self.oppdater_liste)
 
     def valgte(self):
         return [tuple(iid.split("\t", 1)) for iid in self.tre.selection()]
@@ -350,12 +394,21 @@ class App:
         navn, slag = valgt[0]
         ord_ = (self.ordbok if navn == "egne" else self.hoved)[slag]
         self.redigerer = slag if navn == "egne" else None
-        self.legg_knapp.config(text="Lagre endring" if self.redigerer else "Legg til")
+        self.redigerer_fil = None
+        if navn != "egne":
+            eier = next((f for f in self.andre_filer() if f[1].get(slag) == ord_), None)
+            if eier:
+                self.redigerer_fil = (eier[0], eier[1], slag)
+        self.legg_knapp.config(text="Lagre endring" if self.redigerer or self.redigerer_fil else "Legg til")
         self.ord_var.set(ord_)
         self.slag_var.set(slag)
         self.slag_felt.focus_set()
-        self.sett_status(f"Redigerer {slag} → {ord_}" if self.redigerer
-                         else f"«{ord_}» er fra hovedordboken – Legg til lager en egen oppføring.")
+        if self.redigerer:
+            self.sett_status(f"Redigerer {slag} → {ord_}")
+        elif self.redigerer_fil:
+            self.sett_status(f"Redigerer {slag} → {ord_} fra {os.path.basename(self.redigerer_fil[0])}")
+        else:
+            self.sett_status(f"«{ord_}» er fra hovedordboken – Legg til lager en egen oppføring.")
 
     def slett_valgt(self):
         egne = [slag for navn, slag in self.valgte() if navn == "egne"]
@@ -396,16 +449,47 @@ class App:
             return
         sti = filedialog.askopenfilename(initialdir=MAPPE, filetypes=[("Plover-ordbok", "*.json")])
         if sti:
-            try:
-                self.ordbok = les_json(sti)
-            except Exception as e:
-                messagebox.showerror("Kunne ikke åpne", str(e))
-                return
-            self.sti, self.endret = sti, False
-            self.oppdater_tittel()
-            self.oppdater_liste()
-            self.vis_forslag()
-            self.sett_status(f"Åpnet {sti}")
+            self.aapne_fil(sti)
+
+    def aapne_fil(self, sti):
+        """Åpner en JSON-ordbok for redigering. Er det samme fil som en av ordbøkene det sjekkes
+        mot, deles innholdet, så en endring bare finnes ett sted."""
+        felles = next((f for f in self.hoved_filer if os.path.normcase(os.path.abspath(f[0]))
+                       == os.path.normcase(os.path.abspath(sti))), None)
+        try:
+            self.ordbok = felles[1] if felles else les_json(sti)
+        except Exception as e:
+            messagebox.showerror("Kunne ikke åpne", str(e))
+            return False
+        self.sti, self.endret = sti, False
+        self.bygg_hoved()
+        self.oppdater_tittel()
+        self.oppdater_liste()
+        self.vis_forslag()
+        self.sett_status(f"Åpnet {sti} ({len(self.ordbok)} ord)")
+        return True
+
+    def gaa_gjennom(self):
+        if not self.spor_lagre():
+            return
+        sti = filedialog.askopenfilename(initialdir=MAPPE, filetypes=[("Plover-ordbok", "*.json")],
+                                         title="Ordbok du vil gå gjennom")
+        if sti and self.aapne_fil(sti):
+            messagebox.showinfo(
+                "Gå gjennom ordboken",
+                f"{os.path.basename(sti)} er åpnet med {len(self.ordbok)} ord.\n\n"
+                "• Søk etter ord eller slag i feltet over listen.\n"
+                "• Dobbeltklikk et ord, endre slaget til venstre og trykk «Lagre endring».\n"
+                "• Får ordet et annet slag enn reglene foreslår, spør appen om slaget skal brukes "
+                "i alle ord som inneholder ordet.\n"
+                "• Trykk Ctrl+S for å lagre. Første gang lages en sikkerhetskopi (.bak).")
+
+    def fil_for(self, slag):
+        return next((os.path.basename(f[0]) for f in self.andre_filer() if slag in f[1]), "hoved")
+
+    def andre_filer(self):
+        """Ordbøkene det sjekkes mot, uten den som er åpnet for redigering."""
+        return [f for f in self.hoved_filer if f[1] is not self.ordbok]
 
     def bygg_hoved(self):
         """Slår sammen ordbøkene det sjekkes mot (den første går foran) og oppdaterer det
@@ -435,6 +519,11 @@ class App:
 
     def lagre(self):
         try:
+            kopi = self.sti + ".bak"
+            if (os.path.exists(self.sti) and not os.path.exists(kopi)
+                    and os.path.basename(self.sti) != "egne_ord.json"):
+                with open(self.sti, encoding="utf-8") as f, open(kopi, "w", encoding="utf-8") as k:
+                    k.write(f.read())
             with open(self.sti, "w", encoding="utf-8") as f:
                 json.dump(dict(sorted(self.ordbok.items())), f, ensure_ascii=False, indent=0)
         except Exception as e:
@@ -533,7 +622,7 @@ class App:
         vanlig = G._vanlige_kandidater(lav)[1]
         if vanlig and "/".join(G.slag_tekst(k) for k in vanlig[0][0]) == slag:
             return  # samme som reglene gir: ingenting nytt å spre
-        antall = sum(1 for d in [self.ordbok] + [f[1] for f in self.hoved_filer]
+        antall = sum(1 for d in [self.ordbok] + [f[1] for f in self.andre_filer()]
                      for o in d.values() if lav in o.lower() and o.lower() != lav)
         if antall and messagebox.askyesno(
                 "Bruke slaget i sammensatte ord?",
@@ -601,7 +690,9 @@ class LeddVindu:
         self.finn()
 
     def finn(self):
-        lister = [("egne ord", self.app.ordbok)] + [(os.path.basename(sti), d) for sti, d in self.app.hoved_filer]
+        self.egne_navn = os.path.basename(self.app.sti)
+        lister = [(self.egne_navn, self.app.ordbok)] + [(os.path.basename(sti), d)
+                                                         for sti, d in self.app.andre_filer()]
         brukt = set(self.app.ordbok) | set(self.app.hoved)
         self.endringer = {}
         for nr, (ord_, navn, gammelt, nytt) in enumerate(G.ledd_endringer(self.ledd_ord, lister, brukt)):
@@ -647,10 +738,10 @@ class LeddVindu:
 
     def bruk(self):
         valgt = [e for e in self.endringer.values() if e["ok"]]
-        filer = {os.path.basename(sti): (sti, d) for sti, d in self.app.hoved_filer}
+        filer = {os.path.basename(sti): (sti, d) for sti, d in self.app.andre_filer()}
         endret_filer = set()
         for e in valgt:
-            if e["navn"] == "egne ord":
+            if e["navn"] == self.egne_navn:
                 d = self.app.ordbok
             else:
                 sti, d = filer[e["navn"]]
@@ -658,15 +749,10 @@ class LeddVindu:
             if d.get(e["gammelt"]) == e["ord"]:
                 del d[e["gammelt"]]
             d[e["nytt"]] = e["ord"]
-        for sti, d in self.app.hoved_filer:
+        for sti, d in self.app.andre_filer():
             if sti in endret_filer:
-                kopi = sti + ".bak"
-                if not os.path.exists(kopi):
-                    with open(sti, encoding="utf-8") as f, open(kopi, "w", encoding="utf-8") as k:
-                        k.write(f.read())
-                with open(sti, "w", encoding="utf-8") as f:
-                    json.dump(dict(sorted(d.items())), f, ensure_ascii=False, indent=0)
-        if any(e["navn"] == "egne ord" for e in valgt):
+                skriv_ordbok(sti, d)
+        if any(e["navn"] == self.egne_navn for e in valgt):
             self.app.merk_endret()
         G.lagre_ledd()  # regelen huskes, også når ordboken lages på nytt
         self.app.bygg_hoved()

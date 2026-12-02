@@ -85,6 +85,13 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
      ikke bort, fordi de oftest er ordstammer.
   Opptatte slag vises i grått, og appen viser om delene er egne ord hver for seg (bad + ball).
   I *Legg til flere ord* gir **Forkort valgte** de valgte ordene den første ledige forkortelsen.
+- **Gå gjennom en ordbok:** *Fil → Gå gjennom en ordbok (JSON) og endre slag…* åpner en hvilken
+  som helst Plover-ordbok (for eksempel `norsk_ordbank.json`). Søk etter ord eller slag,
+  dobbeltklikk et ord, endre slaget og trykk *Lagre endring*. Kryss av for *Vis også
+  hovedordboken* for å se ord fra de andre ordbøkene (Vipe); endrer du et av dem, spør appen om
+  slaget skal endres i den ordboken (lagres med en gang, med `.bak`) eller legges i ordboken du har
+  åpnet. Etter hver endring tilbyr appen å bruke slaget i sammensatte ord (se under). Trykk Ctrl+S
+  for å lagre ordboken du har åpnet; første gang lages en `.bak`-kopi.
 - *Fil → Importer ordliste…* legger til mange ord fra en tekstfil med første ledige slag.
 - **Bruk slaget i sammensatte ord:** gir du et ord et annet slag enn reglene foreslår (for
   eksempel sykkel `SOEUBLG` i stedet for `SOEU/KEL`), spør appen om slaget skal brukes i alle ord
