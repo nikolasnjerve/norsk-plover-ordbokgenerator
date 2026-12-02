@@ -108,6 +108,7 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
   - Du kan også starte det fra *Fil → Bruk slaget i sammensatte ord…*. Appen leter i
     `norsk_ordbank.json` (eller `norsk.json`) og `vipe_main.json` i samme mappe, eller ordbøkene du
     velger i *Fil → Velg ordbøker*.
+- Appen husker ordbøkene du velger i *Fil → Velg ordbøker* (i `innstillinger.json`).
 - **Angre (Ctrl+Z eller *Rediger → Angre*):** angrer de siste endringene én om gangen (opptil 50):
   nye ord, endrede og slettede slag, import, endringer i sammensatte ord og endringer i andre
   ordbøker (som Vipe). Ordbøker som allerede var lagret, lagres på nytt slik de var, og regelen i
@@ -122,6 +123,60 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
   legge dem inn som et ekstra slag (det gamle slaget virker fortsatt).
 
 Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne ord foran de genererte.
+
+## Forstavelsen for, -ing og sj
+
+- **for → `TP`**, først i ordet og først i et ledd (forsoningsforsøk `TP/SO/TPH-GS/TP/SOUBG`), når
+  for er en forstavelse: trykklett i uttalefilen (for.an.dring, 010) eller resten er et ord
+  (forsøk, forsvar). Begynner resten med vokal, blir `TP` forlyd i neste slag: forandring
+  `TPAN/TKR-G`, foreldre `TPEL/TKRE`. Det er ingen unntak, men slag som ville gitt et vanlig
+  ordpar, brukes ikke: former blir ikke `TP/PHER`, fordi det er «for mer» (se `frasekonflikter.py`).
+  Står i `FORSTAVELSER` i `regler.py`.
+- **-ing → konsonant + `-G`**, uten vokal, i alle stavelser (ring `R-G`, regning `REG/TPH-G`).
+  En binde-s kommer på samme slag, som i Vipe (beslutnings `PVE/SHRUT/TPH-GS`):
+  forsoningsdagen `TP/SO/TPH-GS/TKAGN`. Etter én konsonant kan -ing fortsatt bakes inn i slaget
+  foran (spising `SPEUGS`), men ikke etter flere (forandring). `ING_INNI` i `regler.py`.
+- **sj → `-RB`**: sj står aldri foran en annen konsonant i forlyden, så hasjrøyker blir
+  `HARB/ROEURBG` (som hasj `HARB`), ikke `HA/SHROEU/KER`.
+- `bruk_nye_regler.py` gir ordene i en ferdig ordbok nye slag etter slike regelendringer (bare
+  når det ikke gir flere slag og slaget er ledig), og bøyninger følger grunnordet
+  (forsoningsdag + -en = `.../TKAGN`). Kjør `fjern_boyninger.py` etterpå.
+  Med `--omskriv --behold-gamle` skrives de eksisterende slagene om i stedet (`EUPB` → `-G`,
+  `TPOR` → `TP`), og det nye slaget legges til ved siden av det gamle. Det er brukt på Vipe.
+
+## Bøyninger med Vipes stavingsregler
+
+Vipe har stavingsregler og en norsk ordliste (`norske_ord.txt`), så Plover limer endelser riktig
+på ordet foran: sykkel + `{^er}` = sykler, problem + `{^et}` = problemet, gå + `{^er}` = går,
+vakker + `{^ere}` = vakrere. Endelsen kan skrives som eget slag (`SOEUBLG/TPHE` = syklene) eller
+med en endelsestast i samme slag (`SOEURBLG` = sykler: -R = er, -G = ing, -S = es, -N = en).
+Reglene står i `ortografi.py` (samme som i Vipe) og ga riktig form for 97 % av bøyningsformene i
+Norsk ordbank (95 % vektet etter bruk); uregelmessige ord (ha → hadde) står i ordboken.
+
+`TPHE` ({^ene}) velger selv mellom -ene og -ende ut fra ordet: bil → bilene, les/lese → lesende,
+sykkel → syklene. Er begge ekte ord (tid: tidene/tidende), vinner det vanligste; vanlige unntak
+står i ordboken (Vipe har `TEUD/TPHE` = tidene). `TPH*E` gir alltid -ende.
+
+Endelser som også er ord: `T` = {^t} eller «ta», `TKE` = {^de} eller «det», `STE` = {^ste} eller
+«sted», `A` = {^a} eller «alle». Vipe limer endelsen på bare når det blir et ord i ordlisten
+(stor + T = stort, leve + TKE = levde, jente + A = jenta). Ellers skrives ordet: er + TKE = er det.
+Etter vanlige funksjonsord og hjelpeverb (`uten_endelse.txt`) skrives alltid ordet: har + TKE =
+har det, kan + T = kan ta.
+
+- `lag_ortografi_ordliste.py` lager `norske_ord.txt` fra Norsk ordbank og Språkbankens N-gram.
+- `fjern_boyninger.py` tar ut oppføringer Plover lager selv (19 % av `norsk_ordbank.json`). Den
+  oversetter slagene slik Plover gjør og tar bare ut det som blir nøyaktig likt. Slagene lagres i
+  `<ordbok>_boyninger.json` ved siden av ordboken. Den fila skal *ikke* inn i Plover, men appen
+  leser den, så den ikke foreslår slag Plover bruker til bøyninger.
+
+      python fjern_boyninger.py norsk_ordbank.json --vipe vipe_main.json -o norsk_ordbank.json
+
+- `generator.py ... --uten-boyninger vipe_main.json` gjør det samme når ordboken lages.
+- `frasekonflikter.py` gir nye slag til ord som ville skjult et ordpar: står «ode» på `O/TKE`, kan
+  du aldri skrive «og det». Slike ord får første ledige slag fra reglene eller * i siste slag
+  (`O/TKE` → `OD/E`). Appen foreslår heller ikke slike slag.
+
+      python frasekonflikter.py norsk_ordbank.json --vipe vipe_main.json --uttale uttale_nb.tsv -o norsk_ordbank.json
 
 ## Tastatur
 

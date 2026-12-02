@@ -4,6 +4,11 @@ Norsk stenoordbok-generator for Plover.
 
 Bruk:
     python3 generator.py ordliste.txt [norsk.json] [--beskytt vipe_main.json ...] [--uttale uttale_nb.tsv]
+                         [--uten-boyninger vipe_main.json]
+
+--uten-boyninger: tar ut bøyningsformer som Plover lager selv med Vipes stavingsregler
+(sykkel + {^er} = sykler), og lagrer slagene deres i norsk_boyninger.json (se fjern_boyninger.py).
+Krever norske_ord.txt i samme mappe som generatoren.
 
 --uttale: uttalefil fra lag_uttale.py (NB Uttale). Da skrives ordene etter uttalen:
 stavelsesgrensene følger uttalen, stumme bokstaver fjernes (godt -> got), -eren blir
@@ -191,7 +196,7 @@ def vokal_valg(nukleus):
 UTLYD_SLUTT = {**R.UTLYD, **R.UTLYD_ORDSLUTT}
 
 
-def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=False):
+def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=False, forste=False):
     """Alle slag for én stavelse: liste av (tastesett, straff, merknad).
     ordslutt: stavelsen står sist i ordet (eller sist foran en endelse)."""
     ut = []
@@ -200,6 +205,16 @@ def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=Fal
         u_alt = koder_klynge(kollaps_dobbel(utlyd), UTLYD_SLUTT, "H", "slutt")
     else:
         u_alt = koder_klynge(kollaps_dobbel(utlyd), R.UTLYD, "H")
+    # «ing» inni ordet: konsonanten foran + -G (+ -S for binde-s), uten vokal (nings -> TPH-GS)
+    if (getattr(R, "ING_INNI", False) and nukleus == "i" and forlyd
+            and utlyd[:2] == "ng" and utlyd[2:] in ("", "s")):
+        hoyre = taster("G", "H") | (taster("S", "H") if utlyd[2:] == "s" else frozenset())
+        for fk, fb, fa, fv, fm in f_alt:
+            if fk & hoyre or hoyre & ekstra_utlyd:
+                continue
+            merknad = {"ing skrevet -G"} | ({"løses manuelt"} if fm else set()) | ({"viker"} if fv else set())
+            bonus = 8 if (utlyd[2:] and not forste) else 2
+            ut.append((fk | hoyre | ekstra_utlyd, 3 * fb + 2 * fa - bonus, frozenset(merknad)))
     for (fk, fb, fa, fv, fm), (vk, vh, vs), (uk, ub, ua, uv, um) in product(f_alt, vokal_valg(nukleus), u_alt):
         hoyre = uk | vh
         if (uk & vh) or (hoyre & ekstra_utlyd) or (uk & vk) or (fk & (uk | vk)):
@@ -240,6 +255,13 @@ def kandidater(ord_):
         stamme = ord_[: -len(endelse)]
         if not (ord_.endswith(endelse) and any(c in R.VOKALBOKSTAVER for c in stamme)):
             continue
+        if forstevalg and getattr(R, "ING_INNI", False) and endelse == "ing":
+            # «ing» bakes ikke inn i slaget foran når det står flere konsonanter foran, eller uttalen
+            # deler dem (for.an.dring -> TPAN/TKR-G, ikke TPARGDN)
+            hale = len(stamme) - max(i for i, c in enumerate(stamme) if c in R.VOKALBOKSTAVER) - 1
+            klynge = kollaps_dobbel(stamme[len(stamme) - hale:]) if hale else ""
+            if len(klynge) >= 3 or (len(klynge) == 2 and any(len(stamme) - hale < g < len(stamme) for g in grenser)):
+                continue
         tolket = tolk_slag(streng if "/" in streng or not forstevalg else "-" + streng)
         if not tolket or len(tolket) != 1:
             continue
@@ -276,6 +298,9 @@ def kandidater(ord_):
         for valg_nr, oppdeling in enumerate(product(*mellom)):
             if valg_nr > 30:
                 break
+            if any(neste and any(neste.startswith(g) and len(neste) > len(g) for g in ("skj", "sj", "kj", "tj"))
+                   for _, neste in oppdeling):
+                continue
             stavelser = []
             forlyd = klynger[0]
             for i, nuk in enumerate(vokaler):
@@ -292,7 +317,7 @@ def kandidater(ord_):
             for j, (f, n, u) in enumerate(stavelser):
                 siste = j == len(stavelser) - 1
                 e = ekstra if siste else frozenset()
-                alt = stavelse_slag(f, n, u, e, ordslutt=siste)
+                alt = stavelse_slag(f, n, u, e, ordslutt=siste, forste=(j == 0))
                 if not alt:
                     break
                 per_stavelse.append(sorted(alt, key=lambda x: x[1])[:4])
@@ -324,6 +349,30 @@ def kandidater(ord_):
                 reserve = 0 if R.VIPE_SOM_FORSTEVALG else 600
                 legg_til(tuple(foran) + slag, straff + 10 * len(foran) + alt_nr + reserve,
                          merknad | {"forstavelse fra Vipe"})
+
+    # Forstavelser med eget slag (for -> TP): først i ordet eller først i et ledd (forsoningsforsøk).
+    # Begynner resten med vokal, blir TP forlyd i neste slag (forandring -> TPAN/TKR-G).
+    for forstavelse, tekst in getattr(R, "FORSTAVELSER", {}).items():
+        foran = tolk_slag(tekst)
+        if not foran or len(foran) != 1:
+            continue
+        for p in _forstavelse_posisjoner(ord_, forstavelse):
+            slutt = p + len(forstavelse)
+            rest = ord_[slutt:]
+            rest_kand = [k for k in kandidater(med_grenser(rest, frozenset(q - slutt for q in grenser if q > slutt)))
+                         if k[1] < 1000][:3]
+            if p == 0:
+                fram = [((), 0, frozenset())]
+            else:
+                fram = [k for k in kandidater(med_grenser(ord_[:p], frozenset(q for q in grenser if q < p)))
+                        if k[1] < 1000][:2]
+            for fs, fst, fm in fram:
+                for slag, straff, merknad in rest_kand:
+                    m = fm | merknad | {"forstavelse " + forstavelse}
+                    st = fst + straff + 10 - 5
+                    legg_til(fs + (foran[0],) + slag, st, m)
+                    if rest[0] in R.VOKALBOKSTAVER and all(k >= M0 for k in slag[0]) and not (slag[0] & foran[0]):
+                        legg_til(fs + (foran[0] | slag[0],) + slag[1:], st - 11, m)
 
     # Endelser og forstavelser er første reserve: rett etter førstevalget, foran andre varianter.
     ENDELSE = {"endelse fra Vipe", "endelse som eget slag", "forstavelse fra Vipe"}
@@ -505,6 +554,43 @@ def skrivemaater(lav):
     return [(lav, frozenset())]
 
 
+def _forstavelse_ok(komp, fs):
+    """Kan fs (for) skrives med eget slag først i komp? Ja når resten har en vokal. Ord der det gir
+    en konflikt med et ordpar (former = TP/PHER = «for mer»), sorteres bort der slagene velges
+    (frasekonflikter.skjuler_ordpar)."""
+    rest = komp[len(fs):]
+    return len(rest) >= 2 and any(c in R.VOKALBOKSTAVER for c in rest)
+
+
+def _forstavelse_posisjoner(lav, fs):
+    """Hvor forstavelsen står først i ordet eller først i et ledd (etter et kjent ord, evt. + s/e)."""
+    ut = []
+    for p in range(0, len(lav) - len(fs) - 1):
+        if not lav.startswith(fs, p):
+            continue
+        if p:
+            foran = lav[:p]
+            if len(foran) < 3 or not (_er_kjent_ord(foran) or (foran[-1] in "se" and _er_kjent_ord(foran[:-1]))):
+                continue
+        if _forstavelse_ok(lav[p:], fs):
+            ut.append(p)
+    return ut
+
+
+def _trykklett_forstavelse(lav, forstavelse):
+    """Sier uttalen at ordet begynner med forstavelsen som egen, trykklett stavelse (for.so.ning, 010)?
+    Ord uten uttale (forsoningsdagen) avgjøres av det lengste ordet i starten som har uttale."""
+    def sjekk(w):
+        u, t = UTTALE_AUTO.get(w), TRYKK_AUTO.get(w)
+        return bool(u and t and u[0].startswith(forstavelse + ".") and t[:1] == "0")
+    if lav in UTTALE_AUTO:
+        return sjekk(lav)
+    for n in range(len(lav) - 1, len(forstavelse) + 2, -1):
+        if lav[:n] in UTTALE_AUTO:
+            return sjekk(lav[:n])
+    return False
+
+
 def _vanlige_kandidater(lav):
     for form, merknad in skrivemaater(lav):
         kand = kandidater(form)
@@ -667,7 +753,7 @@ def ledd_endringer(ledd_ord, ordbok_lister, brukte_slag):
                         break
                     n += 1
                 return n
-            beste = max(ledige, key=lambda t: (felles(t), -ledige.index(t)))
+            beste = min(ledige, key=lambda t: (t.count("/"), -felles(t), ledige.index(t)))  # færrest slag først
             brukt.add(beste)
             ut.append((ord_, navn, gammelt, beste))
             sett.add((ord_, navn))
@@ -911,6 +997,11 @@ def main():
         antall = last_uttale(args[i + 1])
         print(f"Leste uttale for {antall} ord fra {args[i + 1]}")
         del args[i:i + 2]
+    uten_boyninger = []
+    while "--uten-boyninger" in args:
+        i = args.index("--uten-boyninger")
+        uten_boyninger.append(args[i + 1])
+        del args[i:i + 2]
     while "--beskytt" in args:
         i = args.index("--beskytt")
         beskytt.append(args[i + 1])
@@ -926,6 +1017,20 @@ def main():
             eksisterende.update(json.load(f))
     ordbok, rapport = lag_ordbok(les_ordliste(inn), eksisterende=eksisterende)
     nye = {s: o for s, o in ordbok.items() if s not in eksisterende}
+    if uten_boyninger:
+        # bøyninger Plover lager selv med Vipes stavingsregler, tas ut (se fjern_boyninger.py)
+        import fjern_boyninger as FB
+        import ortografi as O
+        O.last_ordliste(os.path.join(os.path.dirname(os.path.abspath(__file__)), O.ORDLISTE_NAVN))
+        andre = []
+        for sti in uten_boyninger:
+            with open(sti, encoding="utf-8") as f:
+                andre.append(json.load(f))
+        fjern = FB.finn_overflodige(nye, andre)
+        with open(os.path.splitext(ut)[0] + "_boyninger.json", "w", encoding="utf-8") as f:
+            json.dump({s: nye[s] for s in sorted(fjern)}, f, ensure_ascii=False, indent=0)
+        nye = {s: o for s, o in nye.items() if s not in fjern}
+        print(f"  {len(fjern)} bøyninger tatt ut fordi Plover lager dem selv")
     with open(ut, "w", encoding="utf-8") as f:
         json.dump(dict(sorted(nye.items())), f, ensure_ascii=False, indent=0)
     rapport_sti = os.path.splitext(ut)[0] + "_rapport.txt"

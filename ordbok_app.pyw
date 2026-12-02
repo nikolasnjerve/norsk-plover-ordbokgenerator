@@ -22,8 +22,15 @@ MAPPE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, MAPPE)
 import generator as G  # noqa: E402
 import plover_logg as PL  # noqa: E402
+import ortografi as O  # noqa: E402
+import fjern_boyninger as FB  # noqa: E402
+import frasekonflikter as FK  # noqa: E402
+
+# ordlisten Vipe bruker til bøyninger (se ortografi.py)
+ORTOGRAFI_ORD = O.last_ordliste(os.path.join(MAPPE, O.ORDLISTE_NAVN))
 
 MAKS_RADER = 3000
+INNSTILLINGER = os.path.join(MAPPE, "innstillinger.json")
 
 
 def les_json(sti):
@@ -53,13 +60,23 @@ class App:
         self.ordbok = les_json(self.sti)
         # ordbøkene det sjekkes mot, i prioritert rekkefølge: [sti, {slag: ord}]
         self.hoved_filer = []
-        for navn in ("norsk_ordbank.json", "norsk.json", "vipe_main.json"):
+        # ordbøkene du valgte sist (Fil → Velg ordbøker), lagret i innstillinger.json
+        try:
+            husket = [p for p in les_json(INNSTILLINGER).get("ordboker", []) if os.path.exists(p)]
+        except Exception:
+            husket = []
+        for sti in husket:
+            try:
+                self.hoved_filer.append([sti, les_json(sti)])
+            except Exception:
+                pass
+        for navn in (() if self.hoved_filer else ("norsk_ordbank.json", "norsk.json", "vipe_main.json")):
             sti = os.path.join(MAPPE, navn)
             if os.path.exists(sti):
                 self.hoved_filer.append([sti, les_json(sti)])
                 if navn == "norsk_ordbank.json":
                     break  # den store ordboken erstatter testordboken
-        if os.path.exists(os.path.join(MAPPE, "vipe_main.json")) and \
+        if not husket and os.path.exists(os.path.join(MAPPE, "vipe_main.json")) and \
                 not any(f[0].endswith("vipe_main.json") for f in self.hoved_filer):
             self.hoved_filer.append([os.path.join(MAPPE, "vipe_main.json"), les_json(os.path.join(MAPPE, "vipe_main.json"))])
         self.bygg_hoved()
@@ -204,8 +221,41 @@ class App:
         return d
 
     def get(self, slag, standard=None):
-        """Oppslag i egne ord og så hovedordboken (uten å kopiere dem)."""
-        return self.ordbok.get(slag) or self.hoved.get(slag, standard)
+        """Oppslag i egne ord og så hovedordboken (uten å kopiere dem). Et slag Plover bruker til en
+        bøyning med endelsestast (SOEURBLG = sykkel + -R = sykler) regnes også som brukt."""
+        return (self.ordbok.get(slag) or self.hoved.get(slag) or self.plover_boyning(slag)
+                or self.ordpar(slag) or standard)
+
+    def ordpar(self, slag):
+        """«og det» hvis slaget er et funksjonsord + T/TKE/STE/A (O/TKE). En oppføring der ville
+        gjort at ordparet ikke kan skrives, så slaget regnes som brukt."""
+        if not slag or "/" not in slag:
+            return None
+
+        class _Oppslag:
+            get = staticmethod(lambda s: self.ordbok.get(s) or self.hoved.get(s))
+        par = FK.skjuler_ordpar(slag, _Oppslag, FB.funksjonsord(), O.ORD)
+        return f"{par[0]} {par[1]}" if par else None
+
+    def plover_boyning(self, slag):
+        """Ordet Plover skriver for et slag som ikke står i ordbøkene, når siste slag er et ord +
+        en endelsestast (-R, -G, -S, -N) og Vipe har endelsen ({^er}). Ellers None."""
+        if not slag or slag[-1] not in "RGSN" or not ORTOGRAFI_ORD:
+            return None
+        deler = slag.split("/")
+        for tast in ("-R", "-G", "-S", "-N"):
+            endelse = self.ordbok.get(tast) or self.hoved.get(tast)
+            m = re.fullmatch(r"\{\^([a-zæøå]+)\}", endelse or "")
+            if not m:
+                continue
+            rest = FB._minus(deler[-1], tast)
+            if rest is None:
+                continue
+            grunn = "/".join(deler[:-1] + [rest])
+            ord_ = self.ordbok.get(grunn) or self.hoved.get(grunn)
+            if ord_ and FB.ORD_RE.fullmatch(ord_):
+                return O.add_suffix(ord_, m.group(1))
+        return None
 
     def slag_for(self, ord_):
         """Slagene et ord har i egne ord og ordbøkene (brukes for stammer i forkortelser)."""
@@ -222,6 +272,12 @@ class App:
             return self.ordbok[slag], "egne"
         if slag in self.hoved:
             return self.hoved[slag], "hoved"
+        boyning = self.plover_boyning(slag)
+        if boyning:
+            return f"{boyning} (bøyning Plover lager)", "hoved"
+        par = self.ordpar(slag)
+        if par:
+            return f"«{par}» (ordpar)", "hoved"
         return None, None
 
     def sett_status(self, tekst):
@@ -506,7 +562,10 @@ class App:
                 "• Trykk Ctrl+S for å lagre. Første gang lages en sikkerhetskopi (.bak).")
 
     def fil_for(self, slag):
-        return next((os.path.basename(f[0]) for f in self.andre_filer() if slag in f[1]), "hoved")
+        navn = next((os.path.basename(f[0]) for f in self.andre_filer() if slag in f[1]), None)
+        if navn is None and slag in getattr(self, "reservert", {}):
+            return "bøyning (Plover)"
+        return navn or "hoved"
 
     # ------------------------------------------------------------ angre
     def ny_endring(self, tekst):
@@ -570,7 +629,17 @@ class App:
     def bygg_hoved(self):
         """Slår sammen ordbøkene det sjekkes mot (den første går foran) og oppdaterer det
         generatoren vet om ordene (kjente ord og slag for delen foran et ledd)."""
-        self.hoved = {}
+        # bøyninger Plover lager selv (fjern_boyninger.py lager <ordbok>_boyninger.json ved siden av
+        # ordboken): slagene er i bruk selv om de ikke står i ordboken (SOEURBLG = sykler)
+        self.reservert = {}
+        for sti, _ in self.hoved_filer:
+            bsti = os.path.splitext(sti)[0] + "_boyninger.json"
+            if os.path.exists(bsti):
+                try:
+                    self.reservert.update(les_json(bsti))
+                except Exception:
+                    pass
+        self.hoved = dict(self.reservert)
         for _, d in reversed(self.hoved_filer):
             self.hoved.update(d)
         self.hoved_sti = " + ".join(os.path.basename(f[0]) for f in self.hoved_filer) or "ingen"
@@ -588,6 +657,11 @@ class App:
                                             title="Ordbøker å sjekke konflikter mot (velg en eller flere)")
         if stier:
             self.hoved_filer = [[sti, les_json(sti)] for sti in stier]
+            try:
+                with open(INNSTILLINGER, "w", encoding="utf-8") as f:
+                    json.dump({"ordboker": list(stier)}, f, ensure_ascii=False, indent=1)
+            except OSError:
+                pass
             self.bygg_hoved()
             self.oppdater_tittel()
             self.oppdater_liste()
