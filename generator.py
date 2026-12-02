@@ -167,9 +167,11 @@ def segmenter(ord_, grenser=frozenset()):
     return deler
 
 
-def delinger(klynge):
-    """Mulige oppdelinger av konsonanter mellom to vokaler, flest i forlyden først."""
-    k = kollaps_dobbel(klynge)
+def delinger(klynge, kollapset=None):
+    """Mulige oppdelinger av konsonanter mellom to vokaler, flest i forlyden først.
+    kollapset: klyngen med doble konsonanter allerede slått sammen (brukes når en
+    stavelsesgrense går midt i en dobbel konsonant: pot.te -> t i begge stavelser)."""
+    k = kollapset if kollapset is not None else kollaps_dobbel(klynge)
     ut = []
     for i in range(len(k) + 1):  # i = antall bokstaver i utlyden
         if any(k.find(g) != -1 and k.find(g) < i < k.find(g) + len(g) for g in R.IKKE_DEL):
@@ -257,13 +259,19 @@ def kandidater(ord_):
         if not vokaler:
             continue
         # klynger[0] = forlyd i første stavelse, klynger[-1] = utlyd i siste
-        mellom = [delinger(k) for k in klynger[1:-1]]
         # ønsket antall bokstaver i utlyden for hver klynge inni ordet, ut fra uttalens stavelsesgrenser
-        onsket, pos = [], 0
+        mellom, onsket, pos = [], [], 0
         for nr, d in enumerate(deler):
             if nr % 2 == 0 and 0 < nr < len(deler) - 1:
                 treff = [p - pos for p in stamme_grenser if pos <= p <= pos + len(d)]
-                onsket.append(len(kollaps_dobbel(d[:treff[0]])) if treff else None)
+                if treff and 0 < treff[0] < len(d) and d[treff[0] - 1] == d[treff[0]]:
+                    # grensen går midt i en dobbel konsonant: én i hver stavelse
+                    venstre, hoyre = kollaps_dobbel(d[:treff[0]]), kollaps_dobbel(d[treff[0]:])
+                    mellom.append(delinger(d, venstre + hoyre))
+                    onsket.append(len(venstre))
+                else:
+                    mellom.append(delinger(d))
+                    onsket.append(len(kollaps_dobbel(d[:treff[0]])) if treff else None)
             pos += len(d)
         for valg_nr, oppdeling in enumerate(product(*mellom)):
             if valg_nr > 30:
@@ -556,6 +564,74 @@ def foreslaa(ord_, ordbok, antall=8):
         ut.append((tekst, m, eier if eier != ord_ else None))
         if len(ut) >= antall:
             break
+    return ut
+
+
+# ---------------------------------------------------------------- forkortelser
+def stavelser(form):
+    """Ordet delt i stavelser: etter punktumene fra uttalen, ellers etter reglene (maksimal forlyd)."""
+    bare, grenser = del_grenser(form)
+    if grenser:
+        return form.split(".")
+    deler = segmenter(bare)
+    vokaler, klynger = deler[1::2], deler[0::2]
+    if not vokaler:
+        return [bare]
+    ut, forlyd = [], klynger[0]
+    for i, nuk in enumerate(vokaler):
+        if i < len(vokaler) - 1:
+            k = klynger[i + 1]
+            # flest mulig konsonanter i neste stavelse, så lenge de kan skrives som forlyd
+            kutt = next((len(k) - len(f) for u, f in [(k[:j], k[j:]) for j in range(len(k) + 1)]
+                         if koder_klynge(kollaps_dobbel(f), R.FORLYD, "V")), len(k))
+            ut.append(forlyd + nuk + k[:kutt])
+            forlyd = k[kutt:]
+        else:
+            ut.append(forlyd + nuk + klynger[-1])
+    return ut
+
+
+def forkortelser(ord_, ordbok=None, maks_fjernet=3):
+    """Forkortede slag der trykklette e-stavelser er tatt bort (badeball: PVA/TKE/PVAL -> PVAD/PVAL).
+
+    Konsonantene i stavelsen som tas bort, flyttes til stavelsen foran. Første stavelse tas
+    aldri bort. ordbok: noe med .get(slag) (dict eller appen) for å se om slaget er opptatt.
+    Returnerer liste av (slag, antall stavelser fjernet, opptatt_av, [ord for hvert enkeltslag]),
+    korteste først."""
+    from itertools import combinations
+    lav = ord_.lower()
+    form = skrivemaater(lav)[0][0]
+    stav = stavelser(form)
+    vanlig = kandidater_for(lav)[1]
+    vanlig_slag = "/".join(slag_tekst(s) for s in vanlig[0][0]) if vanlig else None
+    e_stavelser = []
+    for i, s in enumerate(stav):
+        vok = [c for c in s if c in R.VOKALBOKSTAVER]
+        if i > 0 and vok == ["e"]:
+            e_stavelser.append(i)
+    sett, ut = set(), []
+    for antall in range(1, min(maks_fjernet, len(e_stavelser)) + 1):
+        for fjern in combinations(e_stavelser, antall):
+            ny = []
+            for i, s in enumerate(stav):
+                if i in fjern:
+                    ny[-1] += s.replace("e", "", 1)  # konsonantene flyttes til stavelsen foran
+                else:
+                    ny.append(s)
+            kand = kandidater(".".join(ny))
+            if not kand:
+                continue
+            slag = "/".join(slag_tekst(k) for k in kand[0][0])
+            if slag == vanlig_slag or slag in sett:
+                continue
+            sett.add(slag)
+            eier = ordbok.get(slag) if ordbok is not None else None
+            if eier and eier.lower() == lav:
+                eier = None
+            deler = [ordbok.get(d) if ordbok is not None else None for d in slag.split("/")] \
+                if "/" in slag else []
+            ut.append((slag, antall, eier, deler))
+    ut.sort(key=lambda x: (x[1], x[0].count("/")))  # færrest stavelser fjernet først
     return ut
 
 

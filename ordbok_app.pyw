@@ -98,7 +98,8 @@ class App:
         self.ord_felt.bind("<Down>", lambda e: (self.forslag.focus_set(), self.forslag.selection_set(0)))
 
         ttk.Label(v, text="Forslag fra reglene:").grid(row=2, column=0, sticky="w")
-        self.forslag = tk.Listbox(v, height=8, font=("Consolas", 11), activestyle="none", exportselection=False)
+        self.forslag = tk.Listbox(v, height=12, width=52, font=("Consolas", 10), activestyle="none",
+                                  exportselection=False)
         self.forslag.grid(row=3, column=0, sticky="ew", pady=(0, 8))
         self.forslag.bind("<<ListboxSelect>>", self.velg_forslag)
         self.forslag.bind("<Return>", lambda e: self.legg_til())
@@ -201,7 +202,7 @@ class App:
         if not ord_:
             self.slag_var.set("")
             return
-        forslag = G.foreslaa(ord_, self)
+        forslag = G.foreslaa(ord_, self, antall=5)
         if not forslag:
             self.forslag.insert("end", "(reglene kan ikke skrive dette ordet – skriv slaget selv)")
             self.forslag.itemconfig(0, foreground="#999")
@@ -218,6 +219,17 @@ class App:
                 self.forslag.itemconfig("end", foreground="#999")
             elif forste_ledige is None:
                 forste_ledige = len(self.forslag_data)
+            self.forslag_data.append(slag)
+        # forkortelser: trykklette e-stavelser tatt bort (badeball -> PVAD/PVAL)
+        for slag, fjernet, opptatt, deler in G.forkortelser(ord_, self)[:4]:
+            linje = f"{slag:<22}  forkortet (−{fjernet} stavelse{'r' if fjernet > 1 else ''})"
+            if opptatt:
+                linje += f", opptatt: {opptatt}"
+            elif deler and all(deler):
+                linje += f", hver for seg: {' + '.join(deler)}"
+            self.forslag.insert("end", linje)
+            if opptatt:
+                self.forslag.itemconfig("end", foreground="#999")
             self.forslag_data.append(slag)
         if self.redigerer is None and forste_ledige is not None:
             self.forslag.selection_set(forste_ledige)
@@ -535,12 +547,14 @@ class FlereOrd:
         nede = ttk.Frame(topp)
         nede.grid(row=4, column=0, sticky="ew", pady=(8, 0))
         ttk.Button(nede, text="Endre slag…", command=self.endre_slag).pack(side="left")
+        ttk.Button(nede, text="Forkort valgte", command=self.forkort).pack(side="left", padx=(6, 0))
         ttk.Button(nede, text="Ta med / hopp over", command=self.veksle).pack(side="left", padx=6)
         ttk.Button(nede, text="Fjern fra listen", command=self.fjern).pack(side="left")
         ttk.Button(nede, text="Lukk", command=self.vindu.destroy).pack(side="right")
         self.legg_knapp = ttk.Button(nede, text="Legg til", command=self.legg_til)
         self.legg_knapp.pack(side="right", padx=6)
-        ttk.Label(topp, text="Dobbeltklikk for å endre et slag. Mellomrom slår av/på om ordet tas med.",
+        ttk.Label(topp, text="Dobbeltklikk for å endre et slag. Mellomrom slår av/på om ordet tas med. "
+                             "«Forkort valgte» tar bort trykklette e-stavelser (badeball → PVAD/PVAL).",
                   foreground="#666").grid(row=5, column=0, sticky="w", pady=(6, 0))
 
     # ------------------------------------------------------------ forslag
@@ -646,6 +660,36 @@ class FlereOrd:
                  status="eget slag" + (f" (overstyrer «{eier}»)" if eier else ""))
         self.vis_rad(iid)
         self.oppdater_info()
+
+    def forkort(self):
+        """Gir valgte ord det korteste ledige forkortede slaget (færrest stavelser fjernet først)."""
+        valgt = self.valgte()
+        if not valgt:
+            self.info.config(text="Velg ett eller flere ord i tabellen først.")
+            return
+        uten = []
+        for iid in valgt:
+            r = self.rader[iid]
+            andre = {a["slag"]: a["ord"] for i, a in self.rader.items() if i != iid and a["ok"] and a["slag"]}
+
+            class Oppslag:  # ordbøkene + de andre radene som tas med
+                @staticmethod
+                def get(slag, standard=None):
+                    return self.app.get(slag) or andre.get(slag, standard)
+
+            ledige = [f for f in G.forkortelser(r["ord"], Oppslag) if not f[2]]
+            if not ledige:
+                uten.append(r["ord"])
+                continue
+            slag, fjernet, _, deler = ledige[0]
+            tekst = f"forkortet (−{fjernet} stavelse{'r' if fjernet > 1 else ''})"
+            if deler and all(deler):
+                tekst += f", hver for seg: {' + '.join(deler)}"
+            r.update(slag=slag, ok=True, finnes=False, status=tekst)
+            self.vis_rad(iid)
+        self.oppdater_info()
+        if uten:
+            self.info.config(text=f"Fant ingen ledig forkortelse for: {', '.join(uten)}")
 
     def veksle(self):
         for iid in self.valgte():

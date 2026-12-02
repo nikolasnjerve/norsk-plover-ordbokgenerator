@@ -64,6 +64,11 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
   rekkefølgen du limte inn, og ord uten regel (kamp, gni) eller med konflikt kan du gi eget slag
   ved å dobbeltklikke. Mellomrom slår av og på om et ord tas med. *Legg til* legger alle valgte
   ord inn samtidig.
+- **Forkortelser:** under de vanlige forslagene viser appen forkortede slag der trykklette
+  e-stavelser er tatt bort og konsonantene flyttet til stavelsen foran: badeball `PVA/TKE/PVAL`
+  → `PVAD/PVAL`, potetene → `POT/TE/TPHE`. Bare slag som ikke brukes av andre ord er ledige, og
+  appen viser om delene er egne ord hver for seg (bad + ball). I *Legg til flere ord* gir
+  **Forkort valgte** de valgte ordene den korteste ledige forkortelsen.
 - *Fil → Importer ordliste…* legger til mange ord fra en tekstfil med første ledige slag.
 
 Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne ord foran de genererte.
