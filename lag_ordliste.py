@@ -4,6 +4,7 @@ Setter sammen en ordliste til generatoren fra frekvenslisten og Norsk ordbank.
 
 Bruk:
     python lag_ordliste.py ordlister.xlsx lemma.txt [ordliste.txt] [--fullform fullformsliste.txt] [--utelat engelske_ord.txt]
+                           [--frekvens 1gram_nob_abc.srt --min-frekvens 20]
 
 - ordlister.xlsx: regnearket med arket «frekvens …» (ett ord per rad i kolonne A,
   de vanligste først). Leses uten ekstra pakker.
@@ -11,6 +12,9 @@ Bruk:
 
 - --utelat engelske_ord.txt (valgfritt, kan gis flere ganger): ord som ikke skal være med,
   ett per linje (linjer som begynner med # hoppes over).
+- --frekvens 1gram_nob_abc.srt --min-frekvens 20 (valgfritt): frekvenslisten fra Språkbankens
+  «N-gram – bokmål» (1,175 milliarder ord avistekst, CC0). Ord som til sammen, med alle
+  bøyningsformer, er brukt færre enn --min-frekvens ganger, tas ikke med. Krever --fullform.
 - --fullform fullformsliste.txt (valgfritt): alle bøyningsformer fra Norsk ordbank
   (kolonnene LEMMA_ID, OPPSLAG og NORMERING; bare normerte former tas med).
 
@@ -111,6 +115,15 @@ def main():
         i = args.index("--fullform")
         fullform_sti = args[i + 1]
         del args[i:i + 2]
+    frekvens_sti, min_frekvens = None, 0
+    if "--frekvens" in args:
+        i = args.index("--frekvens")
+        frekvens_sti = args[i + 1]
+        del args[i:i + 2]
+    if "--min-frekvens" in args:
+        i = args.index("--min-frekvens")
+        min_frekvens = int(args[i + 1])
+        del args[i:i + 2]
     if len(args) < 2:
         print(__doc__)
         sys.exit(1)
@@ -119,10 +132,31 @@ def main():
     ut_sti = args[2] if len(args) > 2 else "ordliste.txt"
     former = les_fullformer(fullform_sti) if fullform_sti else {}
 
+    # bruk i avistekst: hele ordet (alle bøyningsformer) må være brukt minst min_frekvens ganger
+    sjeldne = set()
+    if frekvens_sti and min_frekvens:
+        teller = {}
+        with open(frekvens_sti, encoding="latin-1") as f:
+            for linje in f:
+                n, _, w = linje.strip().partition(" ")
+                if w and n.isdigit():
+                    teller[w.lower()] = teller.get(w.lower(), 0) + int(n)
+        lemmaer_for = {}
+        for lid, fs in former.items():
+            for w in fs:
+                lemmaer_for.setdefault(w.lower(), set()).add(lid)
+        for lid, g in lemma:
+            lemmaer_for.setdefault(g.lower(), set()).add(lid)
+        lemma_sum = {lid: sum(teller.get(w.lower(), 0) for w in set(fs) | {g})
+                     for lid, g in lemma for fs in [former.get(lid, [])]}
+        for w, lids in lemmaer_for.items():
+            if max(lemma_sum.get(l, 0) for l in lids) < min_frekvens:
+                sjeldne.add(w)
+
     sett, ut = set(), []
 
     def legg(w):
-        if ORD.fullmatch(w) and w.lower() not in sett and w.lower() not in utelat:
+        if ORD.fullmatch(w) and w.lower() not in sett and w.lower() not in utelat and w.lower() not in sjeldne:
             sett.add(w.lower())
             ut.append(w)
 
@@ -152,6 +186,8 @@ def main():
     antall_frek = sum(1 for w in frekvens if ORD.fullmatch(w))
     tekst = "frekvenslisten først, så Norsk ordbank" + (" med bøyningsformer" if former else "")
     print(f"Skrev {len(ut)} ord til {ut_sti} ({antall_frek} fra {tekst})")
+    if sjeldne:
+        print(f"  {len(sjeldne)} sjeldne ordformer (brukt færre enn {min_frekvens} ganger) er utelatt")
 
 
 if __name__ == "__main__":

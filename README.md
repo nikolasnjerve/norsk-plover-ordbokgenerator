@@ -22,12 +22,14 @@ python3 generator.py ordliste.txt norsk.json
 1. Sett sammen ordlisten fra frekvenslisten (arket «frekvens …» i `ordlister.xlsx`), lemmalisten
    og eventuelt fullformslisten (alle bøyningsformer) fra Norsk ordbank:
    ```
-   python lag_ordliste.py ordlister.xlsx lemma.txt ordliste.txt --fullform fullformsliste.txt --utelat engelske_ord.txt --utelat nynorske_ord.txt --utelat gamle_og_dialektord.txt
+   python lag_ordliste.py ordlister.xlsx lemma.txt ordliste.txt --fullform fullformsliste.txt --utelat engelske_ord.txt --utelat nynorske_ord.txt --utelat gamle_og_dialektord.txt --frekvens 1gram_nob_abc.srt --min-frekvens 20
    ```
    Rekkefølgen: ordene i frekvenslisten, så bøyningsformene av disse, så resten av ordbanken
    (hver grunnform fulgt av sine bøyningsformer). Uten `--fullform` blir det bare grunnformer.
    `engelske_ord.txt`, `nynorske_ord.txt` og `gamle_og_dialektord.txt` er engelske, nynorske, gamle og
    dialektale ord fra frekvenslisten som ikke skal med (the, you …; ikkje, kva …; paa, efter, ka …).
+   `--frekvens` tar bort ord som er brukt færre enn 20 ganger (alle bøyningsformer regnet sammen) i
+   Språkbankens «N-gram – bokmål» (`1gram_nob_abc.zip`, 1,175 milliarder ord avistekst, CC0).
    Engelske ord som er godkjent i norsk (weekend, sorry, team), står i Norsk ordbank og er med.
 2. Lag ordboken med Vipe beskyttet, så ingen av slagene dine overskrives:
    ```
