@@ -421,7 +421,7 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
                 if "viker" not in merknad:
                     forstevalg.setdefault(tekst, ord_)
     for ord_, slag in R.FASTE_SLAG.items():
-        ordbok[slag] = ord_
+        ordbok[normaliser_slag(slag) or slag] = ord_  # godtar V/N og bindestreker
     for ord_ in ordliste:
         if ord_ in R.FASTE_SLAG:
             continue
@@ -552,7 +552,7 @@ def foreslaa(ord_, ordbok, antall=8):
     Returnerer liste av (slag, merknad, opptatt_av) — opptatt_av er None når slaget er ledig."""
     lav = ord_.lower()
     if lav in R.FASTE_SLAG:
-        slag = R.FASTE_SLAG[lav]
+        slag = normaliser_slag(R.FASTE_SLAG[lav]) or R.FASTE_SLAG[lav]
         return [(slag, "fast slag", ordbok.get(slag) if ordbok.get(slag) != ord_ else None)]
     if not all(c in "abcdefghijklmnopqrstuvwxyzæøå" for c in lav) or not lav:
         return []

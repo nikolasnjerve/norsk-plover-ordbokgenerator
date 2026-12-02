@@ -70,6 +70,7 @@ UTTALE = {
 # Ordene tas med i ordboken selv om de ikke står i ordlisten.
 FASTE_SLAG = {
     "i": "*EU",
+    "aluminium": "AL/PHEUN/SKVRUPL",
 }
 
 # Reserve for y når OEU gir konflikt: vokalen skrives med -PBLG i stedet.
