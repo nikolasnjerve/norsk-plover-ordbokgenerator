@@ -35,7 +35,13 @@ ORTHOGRAPHY_RULES = [
     (r"^(.+[aeiouyæøå]) \^ t$", r"\1tt"),
     # nasjonal + et = nasjonalt (fra de første Vipe-reglene)
     (r"^(.+)nal \^ et$", r"\1nalt"),
+    # les + ende = lesende (trengs for aliaset ene -> ende under)
+    (r"^(.+) \^ (ende)$", r"\1\2"),
 ]
+
+# {^ene} prøver også -ende, og ordlisten velger: bil + ene = bilene, les + ene = lesende.
+# Er begge ekte ord (bad: badene/badende), vinner det vanligste.
+ORTHOGRAPHY_RULES_ALIASES = {"ene": "ende"}
 
 ORDLISTE_NAVN = "norske_ord.txt"
 
@@ -70,6 +76,9 @@ def add_suffix(ord_, endelse):
     def i_lista(x):
         return x in ORD
     kand = []
+    alias = ORTHOGRAPHY_RULES_ALIASES.get(endelse)
+    if alias is not None:
+        kand.extend(_kandidater(ord_, alias, i_lista))
     enkel = ord_ + endelse
     if i_lista(enkel):
         kand.append(enkel)

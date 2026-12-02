@@ -133,6 +133,10 @@ med en endelsestast i samme slag (`SOEURBLG` = sykler: -R = er, -G = ing, -S = e
 Reglene står i `ortografi.py` (samme som i Vipe) og ga riktig form for 97 % av bøyningsformene i
 Norsk ordbank (95 % vektet etter bruk); uregelmessige ord (ha → hadde) står i ordboken.
 
+`TPHE` ({^ene}) velger selv mellom -ene og -ende ut fra ordet: bil → bilene, les/lese → lesende,
+sykkel → syklene. Er begge ekte ord (tid: tidene/tidende), vinner det vanligste; vanlige unntak
+står i ordboken (Vipe har `TEUD/TPHE` = tidene). `*EPBD` gir alltid -ende.
+
 Nye endelser i Vipe: `*T` = {^t} (stort, nytt), `TK*E` = {^de} (levde), `*EPBD` = {^ende}
 (lesende), `*TS` = {^ste} (viktigste), `A*PB` = {^a} (jenta, husa).
 
