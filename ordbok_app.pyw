@@ -24,6 +24,7 @@ import generator as G  # noqa: E402
 import plover_logg as PL  # noqa: E402
 import ortografi as O  # noqa: E402
 import fjern_boyninger as FB  # noqa: E402
+import frasekonflikter as FK  # noqa: E402
 
 # ordlisten Vipe bruker til bøyninger (se ortografi.py)
 ORTOGRAFI_ORD = O.last_ordliste(os.path.join(MAPPE, O.ORDLISTE_NAVN))
@@ -222,7 +223,19 @@ class App:
     def get(self, slag, standard=None):
         """Oppslag i egne ord og så hovedordboken (uten å kopiere dem). Et slag Plover bruker til en
         bøyning med endelsestast (SOEURBLG = sykkel + -R = sykler) regnes også som brukt."""
-        return self.ordbok.get(slag) or self.hoved.get(slag) or self.plover_boyning(slag) or standard
+        return (self.ordbok.get(slag) or self.hoved.get(slag) or self.plover_boyning(slag)
+                or self.ordpar(slag) or standard)
+
+    def ordpar(self, slag):
+        """«og det» hvis slaget er et funksjonsord + T/TKE/STE/A (O/TKE). En oppføring der ville
+        gjort at ordparet ikke kan skrives, så slaget regnes som brukt."""
+        if not slag or "/" not in slag:
+            return None
+
+        class _Oppslag:
+            get = staticmethod(lambda s: self.ordbok.get(s) or self.hoved.get(s))
+        par = FK.skjuler_ordpar(slag, _Oppslag, FB.funksjonsord())
+        return f"{par[0]} {par[1]}" if par else None
 
     def plover_boyning(self, slag):
         """Ordet Plover skriver for et slag som ikke står i ordbøkene, når siste slag er et ord +
@@ -262,6 +275,9 @@ class App:
         boyning = self.plover_boyning(slag)
         if boyning:
             return f"{boyning} (bøyning Plover lager)", "hoved"
+        par = self.ordpar(slag)
+        if par:
+            return f"«{par}» (ordpar)", "hoved"
         return None, None
 
     def sett_status(self, tekst):

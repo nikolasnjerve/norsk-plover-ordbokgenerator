@@ -32,17 +32,48 @@ import ortografi as O
 # ikke en endelse, men Plover prøver den likevel, så den må med når vi oversetter som Plover.
 ENDELSESTASTER = ("-R", "-G", "-S", "-D", "-N")
 ENDELSE_RE = re.compile(r"\{\^([a-zæøå]+)\}")
+# {:endelse:de:det}: limes bare på når det blir et ord, ellers skrives reserveordet (Vipes meta)
+VILKAR_RE = re.compile(r"\{:endelse:([a-zæøå]+):?([^}]*)\}")
+_FUNKSJONSORD = None
+
+
+def funksjonsord():
+    """Ord som aldri får en {:endelse:...} (uten_endelse.txt, samme som i Vipe)."""
+    global _FUNKSJONSORD
+    if _FUNKSJONSORD is None:
+        sti = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uten_endelse.txt")
+        try:
+            with open(sti, encoding="utf-8") as f:
+                _FUNKSJONSORD = {l.strip().lower() for l in f if l.strip() and not l.startswith("#")}
+        except OSError:
+            _FUNKSJONSORD = set()
+    return _FUNKSJONSORD
+
+
+def vilkar_endelse(forran, endelse):
+    """Det Vipes {:endelse:...} gir etter ordet forran, eller None hvis reserveordet brukes."""
+    if not forran or forran.lower() in funksjonsord():
+        return None
+    ny = O.add_suffix(forran, endelse)
+    return ny if (ny in O.ORD or ny.lower() in O.ORD) else None
 ORD_RE = re.compile(r"[A-Za-zÆØÅæøåÉéÜüÖöÄä]+")
 
 
 def endelser(ordbok):
-    """slag -> endelse for alle oppføringer som er rene endelser ({^er})."""
+    """slag -> endelse for alle oppføringer som er endelser ({^er} eller {:endelse:a:alle})."""
     ut = {}
     for slag, tekst in ordbok.items():
-        m = ENDELSE_RE.fullmatch(tekst)
+        m = ENDELSE_RE.fullmatch(tekst) or VILKAR_RE.fullmatch(tekst)
         if m:
-            ut[slag] = m.group(1)
+            ut[slag] = (m.group(1), bool(VILKAR_RE.fullmatch(tekst)))
     return ut
+
+
+def _legg_til(forran, endelse_info):
+    endelse, vilkar = endelse_info
+    if vilkar:
+        return vilkar_endelse(forran, endelse)
+    return O.add_suffix(forran, endelse)
 
 
 def plover_lager(slag, alle, endelse_slag, tastendelser):
@@ -53,7 +84,9 @@ def plover_lager(slag, alle, endelse_slag, tastendelser):
     for i in range(max(1, len(deler) - 2), len(deler)):
         grunn, ende = "/".join(deler[:i]), "/".join(deler[i:])
         if ende in endelse_slag and grunn in alle and ORD_RE.fullmatch(alle[grunn]):
-            ut.append((O.add_suffix(alle[grunn], endelse_slag[ende]), grunn))
+            laget = _legg_til(alle[grunn], endelse_slag[ende])
+            if laget:
+                ut.append((laget, grunn))
     # endelsestasten i siste slag
     siste = G.tolk_slag(deler[-1])
     if siste and len(siste) == 1:
@@ -63,7 +96,9 @@ def plover_lager(slag, alle, endelse_slag, tastendelser):
             if tsett <= taster and taster - tsett:
                 grunn = "/".join(deler[:-1] + [G.slag_tekst(taster - tsett)])
                 if grunn in alle and ORD_RE.fullmatch(alle[grunn]):
-                    ut.append((O.add_suffix(alle[grunn], endelse), grunn))
+                    laget = _legg_til(alle[grunn], endelse)
+                    if laget:
+                        ut.append((laget, grunn))
     return ut
 
 
@@ -123,8 +158,15 @@ def oversett(slagliste, oppslag, tastoppslag, lengste):
     for _, tekst in oversatt:
         for del_ in tekst.split(" "):
             m = ENDELSE_RE.fullmatch(del_)
+            v = VILKAR_RE.fullmatch(del_)
             if m and ord_:
                 ord_[-1] = O.add_suffix(ord_[-1], m.group(1))
+            elif v:
+                laget = vilkar_endelse(ord_[-1], v.group(1)) if ord_ else None
+                if laget:
+                    ord_[-1] = laget
+                else:
+                    ord_.append(v.group(2) or v.group(1))
             else:
                 ord_.append(del_)
     return " ".join(ord_)

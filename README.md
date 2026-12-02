@@ -135,10 +135,13 @@ Norsk ordbank (95 % vektet etter bruk); uregelmessige ord (ha → hadde) står i
 
 `TPHE` ({^ene}) velger selv mellom -ene og -ende ut fra ordet: bil → bilene, les/lese → lesende,
 sykkel → syklene. Er begge ekte ord (tid: tidene/tidende), vinner det vanligste; vanlige unntak
-står i ordboken (Vipe har `TEUD/TPHE` = tidene). `*EPBD` gir alltid -ende.
+står i ordboken (Vipe har `TEUD/TPHE` = tidene). `TPH*E` gir alltid -ende.
 
-Nye endelser i Vipe: `*T` = {^t} (stort, nytt), `TK*E` = {^de} (levde), `*EPBD` = {^ende}
-(lesende), `*TS` = {^ste} (viktigste), `A*PB` = {^a} (jenta, husa).
+Endelser som også er ord: `T` = {^t} eller «ta», `TKE` = {^de} eller «det», `STE` = {^ste} eller
+«sted», `A` = {^a} eller «alle». Vipe limer endelsen på bare når det blir et ord i ordlisten
+(stor + T = stort, leve + TKE = levde, jente + A = jenta). Ellers skrives ordet: er + TKE = er det.
+Etter vanlige funksjonsord og hjelpeverb (`uten_endelse.txt`) skrives alltid ordet: har + TKE =
+har det, kan + T = kan ta.
 
 - `lag_ortografi_ordliste.py` lager `norske_ord.txt` fra Norsk ordbank og Språkbankens N-gram.
 - `fjern_boyninger.py` tar ut oppføringer Plover lager selv (19 % av `norsk_ordbank.json`). Den
@@ -149,6 +152,11 @@ Nye endelser i Vipe: `*T` = {^t} (stort, nytt), `TK*E` = {^de} (levde), `*EPBD` 
       python fjern_boyninger.py norsk_ordbank.json --vipe vipe_main.json -o norsk_ordbank.json
 
 - `generator.py ... --uten-boyninger vipe_main.json` gjør det samme når ordboken lages.
+- `frasekonflikter.py` gir nye slag til ord som ville skjult et ordpar: står «ode» på `O/TKE`, kan
+  du aldri skrive «og det». Slike ord får første ledige slag fra reglene eller * i siste slag
+  (`O/TKE` → `OD/E`). Appen foreslår heller ikke slike slag.
+
+      python frasekonflikter.py norsk_ordbank.json --vipe vipe_main.json --uttale uttale_nb.tsv -o norsk_ordbank.json
 
 ## Tastatur
 
