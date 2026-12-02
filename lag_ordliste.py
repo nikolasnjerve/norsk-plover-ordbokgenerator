@@ -3,12 +3,14 @@
 Setter sammen en ordliste til generatoren fra frekvenslisten og Norsk ordbank.
 
 Bruk:
-    python lag_ordliste.py ordlister.xlsx lemma.txt [ordliste.txt] [--fullform fullformsliste.txt]
+    python lag_ordliste.py ordlister.xlsx lemma.txt [ordliste.txt] [--fullform fullformsliste.txt] [--utelat engelske_ord.txt]
 
 - ordlister.xlsx: regnearket med arket «frekvens …» (ett ord per rad i kolonne A,
   de vanligste først). Leses uten ekstra pakker.
 - lemma.txt: lemmalisten fra Norsk ordbank (tabulatordelt, kolonnen GRUNNFORM).
 
+- --utelat engelske_ord.txt (valgfritt): ord som ikke skal være med, ett per linje
+  (linjer som begynner med # hoppes over).
 - --fullform fullformsliste.txt (valgfritt): alle bøyningsformer fra Norsk ordbank
   (kolonnene LEMMA_ID, OPPSLAG og NORMERING; bare normerte former tas med).
 
@@ -99,6 +101,12 @@ def les_fullformer(sti):
 def main():
     args = sys.argv[1:]
     fullform_sti = None
+    utelat = set()
+    if "--utelat" in args:
+        i = args.index("--utelat")
+        with open(args[i + 1], encoding="utf-8") as f:
+            utelat = {l.strip().lower() for l in f if l.strip() and not l.startswith("#")}
+        del args[i:i + 2]
     if "--fullform" in args:
         i = args.index("--fullform")
         fullform_sti = args[i + 1]
@@ -114,7 +122,7 @@ def main():
     sett, ut = set(), []
 
     def legg(w):
-        if ORD.fullmatch(w) and w.lower() not in sett:
+        if ORD.fullmatch(w) and w.lower() not in sett and w.lower() not in utelat:
             sett.add(w.lower())
             ut.append(w)
 
