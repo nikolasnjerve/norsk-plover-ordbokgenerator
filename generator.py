@@ -645,15 +645,45 @@ def ledd_endringer(ledd_ord, ordbok_lister, brukte_slag):
             ledd_tekst = normaliser_slag(_ledd().get(ledd_ord, "")) or ""
             if ledd_tekst and ("/" + ledd_tekst + "/") in ("/" + gammelt + "/"):
                 continue  # bruker allerede slaget for leddet (sykkelsete = SOEUBLG/SE/TE)
+            ledige = []
             for slag, straff, _ in faste_ledd(lav, bare=ledd_ord):
                 tekst = "/".join(slag_tekst(k) for k in slag)
                 if tekst == gammelt:
+                    ledige = []
                     break  # har allerede riktig slag
-                if tekst not in brukt:
-                    brukt.add(tekst)
-                    ut.append((ord_, navn, gammelt, tekst))
-                    sett.add((ord_, navn))
-                    break
+                if tekst not in brukt and tekst not in ledige:
+                    ledige.append(tekst)
+                    if len(ledige) >= 8:
+                        break
+            if not ledige:
+                continue
+            # behold slagene foran leddet når det går (amatørsykling beholder amatør-slagene)
+            gamle = gammelt.split("/")
+
+            def felles(t):
+                n = 0
+                for a, b in zip(t.split("/"), gamle):
+                    if a != b:
+                        break
+                    n += 1
+                return n
+            beste = max(ledige, key=lambda t: (felles(t), -ledige.index(t)))
+            brukt.add(beste)
+            ut.append((ord_, navn, gammelt, beste))
+            sett.add((ord_, navn))
+    return ut
+
+
+def stammeformer(lav):
+    """Former ordet får når e-en i siste stavelse faller bort i bøyning og avledning:
+    sykkel -> sykl (sykler, syklist), vinter -> vintr (vintre), åpen -> åpn (åpne)."""
+    ut = []
+    if len(lav) >= 4 and lav[-2] == "e" and lav[-1] in "lnr" and lav[-3] not in "aeiouyæøå":
+        stamme = lav[:-2]
+        if len(stamme) >= 2 and stamme[-1] == stamme[-2]:
+            stamme = stamme[:-1]  # sykk -> syk
+        if len(stamme) + 1 >= 3:
+            ut.append(stamme + lav[-1])
     return ut
 
 

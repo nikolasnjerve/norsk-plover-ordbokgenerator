@@ -95,14 +95,31 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
 - *Fil → Importer ordliste…* legger til mange ord fra en tekstfil med første ledige slag.
 - **Bruk slaget i sammensatte ord:** gir du et ord et annet slag enn reglene foreslår (for
   eksempel sykkel `SOEUBLG` i stedet for `SOEU/KEL`), spør appen om slaget skal brukes i alle ord
-  som inneholder ordet. Du får en liste med nåværende og nytt slag (bysykkel `PV-FRPB/SOEUBLG`,
-  sykkelen `SOEUBLGN`) og velger hvilke som skal endres. Ord fra Vipe er slått av som standard. *Endre alle* tar med
-  alle ordene, også dem fra Vipe, etter at du har bekreftet.
-  *Bruk endringene* lagrer ordbøkene (med en `.bak`-kopi første gang) og legger regelen i
-  `ledd_slag.json`, så generatoren bruker den også neste gang ordboken lages. Du kan også starte
-  det fra *Fil → Bruk slaget i sammensatte ord…*. Appen leter i `norsk_ordbank.json` (eller
-  `norsk.json`) og `vipe_main.json` i samme mappe, eller ordbøkene du velger i *Fil → Velg ordbøker*.
-  Ord der stammen endrer seg (sykler) blir ikke funnet.
+  som inneholder ordet. Du får en liste med nåværende og nytt slag (bysykkel `PVOEU/SOEUBLG`,
+  sykkelen `SOEUBLGN`), og kolonnen *Slag* viser om ordet får færre (−) eller flere (+) slag.
+  - Bare ordene du krysser av, blir endret; resten blir som de er. Klikk i boksen eller trykk
+    mellomrom. *Velg alle*, *Velg ingen* og *Velg dem som blir kortere* krysser av flere på en gang.
+  - *Endre alle* endrer alle ordene, også dem fra Vipe, etter at du har bekreftet.
+  - **Stammeformer:** når e-en faller bort i bøyning (sykkel → sykler, syklist), foreslår appen
+    stammen (`sykl`) i feltet øverst, så de ordene også kommer med. Du kan skrive flere former
+    skilt med komma og trykke *Finn på nytt*. Sjekk listen: stammen kan treffe andre ord (syklus).
+    Stammeformene brukes bare der og da; selve ordet (sykkel) lagres som regel i `ledd_slag.json`,
+    så generatoren bruker den også neste gang ordboken lages.
+  - Du kan også starte det fra *Fil → Bruk slaget i sammensatte ord…*. Appen leter i
+    `norsk_ordbank.json` (eller `norsk.json`) og `vipe_main.json` i samme mappe, eller ordbøkene du
+    velger i *Fil → Velg ordbøker*.
+- **Angre (Ctrl+Z eller *Rediger → Angre*):** angrer de siste endringene én om gangen (opptil 50):
+  nye ord, endrede og slettede slag, import, endringer i sammensatte ord og endringer i andre
+  ordbøker (som Vipe). Ordbøker som allerede var lagret, lagres på nytt slik de var, og regelen i
+  `ledd_slag.json` tas også tilbake. Store endringer spør først.
+- **Finn tungvinte ord i Plover-loggen (*Verktøy*-menyen):** leser Ploverʼs `strokes.log` og viser
+  ordene du bokstaverer eller skriver med mange slag, sortert etter hvor mange slag du kan spare.
+  Slå på logging i Plover først: *Konfigurer → Logging*, kryss av for *Log strokes* og
+  *Log translations*. På Windows ligger loggen i `%LOCALAPPDATA%\plover\plover` (velg gjerne også
+  `strokes.log.1` osv.). For hvert ord ser du hvordan du skrev det, slaget det har nå og et kortere
+  ledig slag. «finnes: …» betyr at ordet allerede har et kortere slag du kan lære deg. Dobbeltklikk
+  et ord for å se alle forslagene i hovedvinduet, eller velg ord og trykk *Legg til forslagene* for å
+  legge dem inn som et ekstra slag (det gamle slaget virker fortsatt).
 
 Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne ord foran de genererte.
 

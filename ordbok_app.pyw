@@ -21,6 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 MAPPE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, MAPPE)
 import generator as G  # noqa: E402
+import plover_logg as PL  # noqa: E402
 
 MAKS_RADER = 3000
 
@@ -30,6 +31,9 @@ def les_json(sti):
         return {}
     with open(sti, encoding="utf-8") as f:
         return json.load(f)
+
+
+MANGLER = object()  # slaget fantes ikke før endringen
 
 
 def skriv_ordbok(sti, d):
@@ -62,6 +66,7 @@ class App:
         self.endret = False
         self.redigerer = None  # slaget som redigeres, eller None
         self.redigerer_fil = None  # (sti, ordbok, gammelt slag) når et ord fra en annen ordbok redigeres
+        self.angre_liste = []  # endringer som kan angres (Ctrl+Z), den siste til slutt
         # uttalefil fra lag_uttale.py (NB Uttale): skriv ord etter uttale hvis den finnes
         self.uttale_sti = os.path.join(MAPPE, "uttale_nb.tsv")
         self.uttale_antall = G.last_uttale(self.uttale_sti) if os.path.exists(self.uttale_sti) else 0
@@ -73,6 +78,8 @@ class App:
         self.lag_vindu()
         rot.bind("<Control-s>", lambda e: self.lagre())
         rot.bind("<Control-l>", lambda e: self.flere_ord())
+        rot.bind("<Control-z>", lambda e: self.angre())
+        rot.bind("<Control-Z>", lambda e: self.angre())
         self.oppdater_tittel()
         self.oppdater_liste()
         self.ord_felt.focus_set()
@@ -96,6 +103,12 @@ class App:
         fil.add_separator()
         fil.add_command(label="Avslutt", command=self.avslutt)
         meny.add_cascade(label="Fil", menu=fil)
+        rediger = tk.Menu(meny, tearoff=0)
+        rediger.add_command(label="Angre", accelerator="Ctrl+Z", command=self.angre)
+        meny.add_cascade(label="Rediger", menu=rediger)
+        verktoy = tk.Menu(meny, tearoff=0)
+        verktoy.add_command(label="Finn tungvinte ord i Plover-loggen…", command=self.plover_logg)
+        meny.add_cascade(label="Verktøy", menu=verktoy)
         self.rot.config(menu=meny)
 
     def lag_vindu(self):
@@ -319,9 +332,11 @@ class App:
             if svar is None:
                 return
             if svar:
+                endring = self.ny_endring(f"{ord_}: {gammelt} → {slag} i {navn}")
                 if d.get(gammelt) == ord_:
-                    del d[gammelt]
-                d[slag] = ord_
+                    self.sett_slag(endring, d, gammelt, None, sti)
+                self.sett_slag(endring, d, slag, ord_, sti)
+                self.lagre_endring(endring)
                 try:
                     skriv_ordbok(sti, d)
                 except Exception as e:
@@ -333,9 +348,11 @@ class App:
                 self.oppdater_liste()
                 self.tilby_ledd(ord_, slag)
                 return
+        endring = self.ny_endring(f"{ord_}: {self.redigerer} → {slag}" if self.redigerer else f"la til {ord_}")
         if self.redigerer and self.redigerer != slag:
-            self.ordbok.pop(self.redigerer, None)
-        self.ordbok[slag] = ord_
+            self.sett_slag(endring, self.ordbok, self.redigerer, None)
+        self.sett_slag(endring, self.ordbok, slag, ord_)
+        self.lagre_endring(endring)
         self.merk_endret()
         if any(f[1] is self.ordbok for f in self.hoved_filer):
             self.bygg_hoved()  # ordboken som er åpnet, er også en av dem det sjekkes mot
@@ -418,8 +435,10 @@ class App:
         tekst = f"{egne[0]} → {self.ordbok[egne[0]]}" if len(egne) == 1 else f"{len(egne)} oppføringer"
         if not messagebox.askyesno("Slett", f"Slette {tekst} fra dine egne ord?"):
             return
+        endring = self.ny_endring(f"slettet {tekst}")
         for slag in egne:
-            self.ordbok.pop(slag, None)
+            self.sett_slag(endring, self.ordbok, slag, None)
+        self.lagre_endring(endring)
         self.merk_endret()
         self.sett_status(f"Slettet {tekst}.")
         self.oppdater_liste()
@@ -441,6 +460,7 @@ class App:
                                            filetypes=[("Plover-ordbok", "*.json")], title="Ny ordbok")
         if sti:
             self.sti, self.ordbok, self.endret = sti, {}, False
+            self.angre_liste.clear()
             self.lagre()
             self.oppdater_liste()
 
@@ -462,6 +482,7 @@ class App:
             messagebox.showerror("Kunne ikke åpne", str(e))
             return False
         self.sti, self.endret = sti, False
+        self.angre_liste.clear()
         self.bygg_hoved()
         self.oppdater_tittel()
         self.oppdater_liste()
@@ -486,6 +507,61 @@ class App:
 
     def fil_for(self, slag):
         return next((os.path.basename(f[0]) for f in self.andre_filer() if slag in f[1]), "hoved")
+
+    # ------------------------------------------------------------ angre
+    def ny_endring(self, tekst):
+        return {"tekst": tekst, "poster": [], "filer": {}, "ledd": {}}
+
+    def sett_slag(self, endring, d, slag, ord_, sti=None):
+        """Setter (eller sletter, når ord_ er None) et slag og husker hva det var, så det kan angres."""
+        endring["poster"].append((d, slag, d.get(slag, MANGLER)))
+        if ord_ is None:
+            d.pop(slag, None)
+        else:
+            d[slag] = ord_
+        if sti:
+            endring["filer"][sti] = d
+
+    def lagre_endring(self, endring):
+        if endring["poster"] or endring["ledd"]:
+            self.angre_liste.append(endring)
+            del self.angre_liste[:-50]
+
+    def angre(self):
+        if not self.angre_liste:
+            self.sett_status("Det er ingenting å angre.")
+            return
+        endring = self.angre_liste[-1]
+        antall = len({(id(d), s) for d, s, _ in endring["poster"]})
+        if antall > 20 and not messagebox.askyesno(
+                "Angre", f"Angre «{endring['tekst']}»?\n\n{antall} slag blir som før."):
+            return
+        self.angre_liste.pop()
+        for d, slag, gammel in reversed(endring["poster"]):
+            if gammel is MANGLER:
+                d.pop(slag, None)
+            else:
+                d[slag] = gammel
+        for sti, d in endring["filer"].items():
+            try:
+                skriv_ordbok(sti, d)
+            except Exception as e:
+                messagebox.showerror("Kunne ikke lagre", f"{sti}: {e}")
+        for ledd, gammel in endring["ledd"].items():
+            if gammel is None:
+                G.LEDD_SLAG.pop(ledd, None)
+            else:
+                G.LEDD_SLAG[ledd] = gammel
+        if endring["ledd"]:
+            G.lagre_ledd()
+        if any(d is self.ordbok for d, _, _ in endring["poster"]):
+            self.merk_endret()
+        self.bygg_hoved()
+        self.oppdater_liste()
+        self.vis_forslag()
+        filer = f" ({len(endring['filer'])} ordbøker lagret på nytt)" if endring["filer"] else ""
+        self.sett_status(f"Angret: {endring['tekst']}{filer}. "
+                         f"{len(self.angre_liste)} endringer til kan angres.")
 
     def andre_filer(self):
         """Ordbøkene det sjekkes mot, uten den som er åpnet for redigering."""
@@ -593,7 +669,10 @@ class App:
                 self.sett_status("Import feilet.")
                 return
             nye = {s: o for s, o in ny.items() if s not in alle}
-            self.ordbok.update(nye)
+            endring = self.ny_endring(f"importerte {len(nye)} ord")
+            for s_, o in nye.items():
+                self.sett_slag(endring, self.ordbok, s_, o)
+            self.lagre_endring(endring)
             self.merk_endret()
             self.oppdater_liste()
             self.sett_status(f"Importerte {len(nye)} ord.")
@@ -612,6 +691,26 @@ class App:
 
     def flere_ord(self):
         FlereOrd(self)
+
+    def plover_logg(self):
+        mapper = PL.standard_mapper()
+        stier = filedialog.askopenfilenames(
+            initialdir=mapper[0] if mapper else MAPPE, title="Velg Ploverʼs slaglogg (strokes.log)",
+            filetypes=[("Plover-logg", "strokes.log*"), ("Loggfiler", "*.log*"), ("Alle filer", "*.*")])
+        if not stier:
+            if not mapper:
+                messagebox.showinfo(
+                    "Plover-loggen",
+                    "Plover lagrer slagene i strokes.log når logging er slått på: åpne Plover, "
+                    "Konfigurer → Logging, og kryss av for «Log strokes» og «Log translations».\n\n"
+                    "På Windows ligger filen vanligvis i %LOCALAPPDATA%\\plover\\plover.")
+            return
+        self.sett_status("Leser Plover-loggen …")
+        self.rot.config(cursor="watch")
+        try:
+            LoggVindu(self, list(stier))
+        finally:
+            self.rot.config(cursor="")
 
     # ------------------------------------------------------------ ledd i sammensatte ord
     def tilby_ledd(self, ord_, slag):
@@ -646,73 +745,153 @@ class App:
 
 class LeddVindu:
     """Viser og bruker endringene når et ord (sykkel) skal skrives med sitt eget slag (SOEUBLG)
-    også i alle ord som inneholder det (motorsykkel, sykkelen, sykkelstativ ...)."""
+    også i alle ord som inneholder det (motorsykkel, sykkelen, sykkelstativ ...).
+    Ord der stammen endrer seg (sykler, syklist) tas med via stammeformer (sykl)."""
+
+    PA, AV = "☑", "☐"
 
     def __init__(self, app, ledd_ord, slag):
         self.app, self.ledd_ord, self.slag = app, ledd_ord, slag
-        self.hadde = G.LEDD_SLAG.get(ledd_ord)
-        G.LEDD_SLAG[ledd_ord] = slag
-        G.kandidater.cache_clear()
+        self.hadde = {}  # ledd -> slaget det hadde før vinduet ble åpnet (None = ingen)
+        self.sett_ledd(ledd_ord)
         self.vindu = tk.Toplevel(app.rot)
         self.vindu.title(f"«{ledd_ord}» = {slag} i sammensatte ord")
-        self.vindu.geometry("900x560")
+        self.vindu.geometry("980x600")
         self.vindu.transient(app.rot)
         self.vindu.protocol("WM_DELETE_WINDOW", self.avbryt)
 
         ramme = ttk.Frame(self.vindu, padding=10)
         ramme.pack(fill="both", expand=True)
         ramme.columnconfigure(0, weight=1)
-        ramme.rowconfigure(1, weight=1)
+        ramme.rowconfigure(2, weight=1)
+
+        stamme = ttk.Frame(ramme)
+        stamme.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
+        ttk.Label(stamme, text="Andre former av ordet (stamme, skill med komma):").pack(side="left")
+        self.stamme_var = tk.StringVar(value=", ".join(G.stammeformer(ledd_ord)))
+        felt = ttk.Entry(stamme, textvariable=self.stamme_var, width=24)
+        felt.pack(side="left", padx=6)
+        felt.bind("<Return>", lambda e: self.finn())
+        ttk.Button(stamme, text="Finn på nytt", command=self.finn).pack(side="left")
+        ttk.Label(stamme, text=f"f.eks. sykl for sykler og syklist", foreground="#666").pack(side="left", padx=8)
+
         self.info = ttk.Label(ramme, text="Finner ord …")
-        self.info.grid(row=0, column=0, sticky="w", pady=(0, 6))
-        self.tre = ttk.Treeview(ramme, columns=("med", "ord", "ordbok", "gammelt", "nytt"), show="headings",
-                                selectmode="extended")
-        for kol, tekst, bredde in (("med", "Med", 45), ("ord", "Ord", 200), ("ordbok", "Ordbok", 150),
-                                   ("gammelt", "Nå", 220), ("nytt", "Nytt", 220)):
+        self.info.grid(row=1, column=0, sticky="w", pady=(0, 6))
+        self.tre = ttk.Treeview(ramme, columns=("med", "ord", "ordbok", "gammelt", "nytt", "antall"),
+                                show="headings", selectmode="extended")
+        for kol, tekst, bredde in (("med", "Endre", 50), ("ord", "Ord", 190), ("ordbok", "Ordbok", 140),
+                                   ("gammelt", "Nå", 220), ("nytt", "Nytt", 220), ("antall", "Slag", 70)):
             self.tre.heading(kol, text=tekst)
             self.tre.column(kol, width=bredde, anchor="w")
-        self.tre.grid(row=1, column=0, sticky="nsew")
+        self.tre.grid(row=2, column=0, sticky="nsew")
         rull = ttk.Scrollbar(ramme, orient="vertical", command=self.tre.yview)
-        rull.grid(row=1, column=1, sticky="ns")
+        rull.grid(row=2, column=1, sticky="ns")
         self.tre.configure(yscrollcommand=rull.set)
         self.tre.bind("<space>", lambda e: self.veksle())
-        nede = ttk.Frame(ramme)
-        nede.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(8, 0))
-        ttk.Button(nede, text="Ta med / hopp over", command=self.veksle).pack(side="left")
-        ttk.Button(nede, text="Avbryt", command=self.avbryt).pack(side="right")
-        self.bruk_knapp = ttk.Button(nede, text="Bruk endringene", command=self.bruk)
+        self.tre.bind("<Button-1>", self.klikk)
+
+        valg = ttk.Frame(ramme)
+        valg.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        ttk.Button(valg, text="Kryss av / fjern kryss", command=self.veksle).pack(side="left")
+        ttk.Button(valg, text="Velg alle", command=lambda: self.velg(lambda e: True)).pack(side="left", padx=(6, 0))
+        ttk.Button(valg, text="Velg ingen", command=lambda: self.velg(lambda e: False)).pack(side="left", padx=6)
+        ttk.Button(valg, text="Velg dem som blir kortere",
+                   command=lambda: self.velg(lambda e: e["forskjell"] < 0)).pack(side="left")
+        ttk.Button(valg, text="Avbryt", command=self.avbryt).pack(side="right")
+        self.bruk_knapp = ttk.Button(valg, text="Endre de avkryssede", command=self.bruk)
         self.bruk_knapp.pack(side="right", padx=6)
-        self.alle_knapp = ttk.Button(nede, text="Endre alle", command=self.endre_alle)
+        self.alle_knapp = ttk.Button(valg, text="Endre alle", command=self.endre_alle)
         self.alle_knapp.pack(side="right")
-        ttk.Label(ramme, text="Ordene i Vipe er slått av som standard. Mellomrom slår av/på. "
-                              "Ordbøkene får en sikkerhetskopi (.bak) før de endres.",
-                  foreground="#666").grid(row=3, column=0, sticky="w", pady=(6, 0))
+        ttk.Label(ramme, text="Bare ordene du krysser av, blir endret – resten blir som de er. Klikk i "
+                              "boksen eller trykk mellomrom. Slag-kolonnen viser om ordet får færre (−) "
+                              "eller flere (+) slag. Ordbøkene får en sikkerhetskopi (.bak), og du kan "
+                              "angre med Ctrl+Z.",
+                  foreground="#666", wraplength=940).grid(row=4, column=0, sticky="w", pady=(6, 0))
         self.finn()
 
+    def sett_ledd(self, ledd):
+        if ledd not in self.hadde:
+            self.hadde[ledd] = G.LEDD_SLAG.get(ledd)
+        G.LEDD_SLAG[ledd] = self.slag
+        G.kandidater.cache_clear()
+
+    def stammer(self):
+        ut = []
+        for s in re.split(r"[,\s]+", self.stamme_var.get().strip().lower()):
+            if len(s) >= 3 and s.isalpha() and s != self.ledd_ord and s not in ut:
+                ut.append(s)
+        return ut
+
     def finn(self):
+        # stammeformer som er fjernet fra feltet, får tilbake det de hadde
+        for ledd in list(self.hadde):
+            if ledd != self.ledd_ord and ledd not in self.stammer():
+                if self.hadde[ledd] is None:
+                    G.LEDD_SLAG.pop(ledd, None)
+                else:
+                    G.LEDD_SLAG[ledd] = self.hadde[ledd]
+                del self.hadde[ledd]
+        for s in self.stammer():
+            self.sett_ledd(s)
+        G.kandidater.cache_clear()
+        gamle_valg = {(e["ord"], e["navn"]) for e in getattr(self, "endringer", {}).values() if e["ok"]}
         self.egne_navn = os.path.basename(self.app.sti)
         lister = [(self.egne_navn, self.app.ordbok)] + [(os.path.basename(sti), d)
                                                          for sti, d in self.app.andre_filer()]
         brukt = set(self.app.ordbok) | set(self.app.hoved)
+        self.tre.delete(*self.tre.get_children())
         self.endringer = {}
-        for nr, (ord_, navn, gammelt, nytt) in enumerate(G.ledd_endringer(self.ledd_ord, lister, brukt)):
-            iid = str(nr)
-            self.endringer[iid] = {"ord": ord_, "navn": navn, "gammelt": gammelt, "nytt": nytt,
-                                   "ok": not navn.lower().startswith("vipe")}
+        sett = set()
+        for ledd in [self.ledd_ord] + self.stammer():
+            for ord_, navn, gammelt, nytt in G.ledd_endringer(ledd, lister, brukt):
+                if (ord_, navn) in sett:
+                    continue
+                sett.add((ord_, navn))
+                brukt.add(nytt)
+                iid = str(len(self.endringer))
+                self.endringer[iid] = {"ord": ord_, "navn": navn, "gammelt": gammelt, "nytt": nytt,
+                                       "ok": (ord_, navn) in gamle_valg,
+                                       "forskjell": nytt.count("/") - gammelt.count("/")}
+        for iid, e in sorted(self.endringer.items(), key=lambda x: x[1]["ord"].lower()):
             self.tre.insert("", "end", iid=iid)
             self.vis(iid)
         self.oppdater_info()
 
     def vis(self, iid):
         e = self.endringer[iid]
-        self.tre.item(iid, values=("✓" if e["ok"] else "–", e["ord"], e["navn"], e["gammelt"], e["nytt"]))
+        f = e["forskjell"]
+        self.tre.item(iid, values=(self.PA if e["ok"] else self.AV, e["ord"], e["navn"], e["gammelt"],
+                                   e["nytt"], f"{f:+d}" if f else "0"))
 
     def oppdater_info(self):
         med = sum(1 for e in self.endringer.values() if e["ok"])
-        self.info.config(text=f"{len(self.endringer)} ord kan skrives med {self.slag} for «{self.ledd_ord}». "
-                              f"{med} er valgt. Ingen av de nye slagene er i bruk fra før.")
-        self.bruk_knapp.config(text=f"Bruk endringene ({med})")
+        former = ", ".join([self.ledd_ord] + self.stammer())
+        self.info.config(text=f"{len(self.endringer)} ord kan skrives med {self.slag} for «{former}». "
+                              f"{med} er krysset av. Ingen av de nye slagene er i bruk fra før.")
+        self.bruk_knapp.config(text=f"Endre de avkryssede ({med})")
         self.alle_knapp.config(text=f"Endre alle ({len(self.endringer)})")
+
+    def klikk(self, hendelse):
+        if self.tre.identify_column(hendelse.x) != "#1":
+            return None
+        iid = self.tre.identify_row(hendelse.y)
+        if iid in self.endringer:
+            self.endringer[iid]["ok"] = not self.endringer[iid]["ok"]
+            self.vis(iid)
+            self.oppdater_info()
+        return "break"
+
+    def velg(self, hvilke):
+        for iid, e in self.endringer.items():
+            e["ok"] = bool(hvilke(e))
+            self.vis(iid)
+        self.oppdater_info()
+
+    def veksle(self):
+        for iid in self.tre.selection():
+            self.endringer[iid]["ok"] = not self.endringer[iid]["ok"]
+            self.vis(iid)
+        self.oppdater_info()
 
     def endre_alle(self):
         """Tar med alle ordene, også dem fra Vipe, og bruker endringene."""
@@ -724,51 +903,233 @@ class LeddVindu:
             tekst += f"\n\n{vipe} av dem er fra Vipe, og Vipe-ordboken blir også endret."
         if not messagebox.askyesno("Endre alle", tekst, parent=self.vindu):
             return
-        for iid, e in self.endringer.items():
-            e["ok"] = True
-            self.vis(iid)
-        self.oppdater_info()
+        self.velg(lambda e: True)
         self.bruk()
-
-    def veksle(self):
-        for iid in self.tre.selection():
-            self.endringer[iid]["ok"] = not self.endringer[iid]["ok"]
-            self.vis(iid)
-        self.oppdater_info()
 
     def bruk(self):
         valgt = [e for e in self.endringer.values() if e["ok"]]
+        if not valgt and not messagebox.askyesno(
+                "Ingen ord er krysset av",
+                "Ingen ord er krysset av, så ingen ord blir endret.\n\n"
+                f"Vil du likevel lagre regelen («{self.ledd_ord}» = {self.slag}), så den brukes for nye ord?",
+                parent=self.vindu):
+            return
         filer = {os.path.basename(sti): (sti, d) for sti, d in self.app.andre_filer()}
+        endring = self.app.ny_endring(f"«{self.ledd_ord}» = {self.slag} i {len(valgt)} ord")
+        endring["ledd"][self.ledd_ord] = self.hadde.get(self.ledd_ord)
         endret_filer = set()
         for e in valgt:
             if e["navn"] == self.egne_navn:
-                d = self.app.ordbok
+                d, sti = self.app.ordbok, None
             else:
                 sti, d = filer[e["navn"]]
                 endret_filer.add(sti)
             if d.get(e["gammelt"]) == e["ord"]:
-                del d[e["gammelt"]]
-            d[e["nytt"]] = e["ord"]
+                self.app.sett_slag(endring, d, e["gammelt"], None, sti)
+            self.app.sett_slag(endring, d, e["nytt"], e["ord"], sti)
         for sti, d in self.app.andre_filer():
             if sti in endret_filer:
                 skriv_ordbok(sti, d)
         if any(e["navn"] == self.egne_navn for e in valgt):
             self.app.merk_endret()
+        # stammeformene (sykl) gjelder bare nå: lagret som regel ville de også truffet andre ord
+        # (syklus) når ordboken lages på nytt. Selve ordet (sykkel) huskes som regel.
+        for ledd, gammel in self.hadde.items():
+            if ledd != self.ledd_ord:
+                if gammel is None:
+                    G.LEDD_SLAG.pop(ledd, None)
+                else:
+                    G.LEDD_SLAG[ledd] = gammel
+        G.kandidater.cache_clear()
+        self.app.lagre_endring(endring)
         G.lagre_ledd()  # regelen huskes, også når ordboken lages på nytt
         self.app.bygg_hoved()
         self.app.oppdater_tittel()
         self.app.oppdater_liste()
         self.app.sett_status(f"«{self.ledd_ord}» = {self.slag}: endret {len(valgt)} ord "
-                             f"({len(endret_filer)} ordbøker lagret, regelen lagret i ledd_slag.json).")
+                             f"({len(endret_filer)} ordbøker lagret, regelen lagret i ledd_slag.json). "
+                             f"Ctrl+Z angrer.")
         self.vindu.destroy()
 
     def avbryt(self):
-        if self.hadde is None:
-            G.LEDD_SLAG.pop(self.ledd_ord, None)
-        else:
-            G.LEDD_SLAG[self.ledd_ord] = self.hadde
+        for ledd, gammel in self.hadde.items():
+            if gammel is None:
+                G.LEDD_SLAG.pop(ledd, None)
+            else:
+                G.LEDD_SLAG[ledd] = gammel
         G.kandidater.cache_clear()
         self.vindu.destroy()
+
+
+class LoggVindu:
+    """Ord fra Plover-loggen som du bokstaverer eller skriver med mange slag, med forslag til
+    kortere slag."""
+
+    MAKS = 400  # så mange ord får forslag (de som sparer flest slag først)
+
+    def __init__(self, app, stier):
+        self.app = app
+        self.stier = stier
+        self.vindu = tk.Toplevel(app.rot)
+        self.vindu.title("Tungvinte ord fra Plover-loggen")
+        self.vindu.geometry("1000x620")
+        self.vindu.transient(app.rot)
+
+        ramme = ttk.Frame(self.vindu, padding=10)
+        ramme.pack(fill="both", expand=True)
+        ramme.columnconfigure(0, weight=1)
+        ramme.rowconfigure(2, weight=1)
+
+        topp = ttk.Frame(ramme)
+        topp.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
+        ttk.Label(topp, text="Vis ord brukt minst").pack(side="left")
+        self.min_var = tk.StringVar(value="2")
+        ttk.Spinbox(topp, from_=1, to=100, width=4, textvariable=self.min_var,
+                    command=self.fyll).pack(side="left", padx=4)
+        ttk.Label(topp, text="ganger, skrevet med minst").pack(side="left")
+        self.slag_var = tk.StringVar(value="3")
+        ttk.Spinbox(topp, from_=2, to=10, width=4, textvariable=self.slag_var,
+                    command=self.les).pack(side="left", padx=4)
+        ttk.Label(topp, text="slag (eller bokstavert).").pack(side="left")
+        ttk.Button(topp, text="Oppdater", command=self.les).pack(side="left", padx=8)
+
+        self.info = ttk.Label(ramme, text="")
+        self.info.grid(row=1, column=0, sticky="w", pady=(0, 6))
+        self.tre = ttk.Treeview(ramme, columns=("ord", "ganger", "slik", "naa", "forslag", "spart"),
+                                show="headings", selectmode="extended")
+        for kol, tekst, bredde in (("ord", "Ord", 170), ("ganger", "Ganger", 60),
+                                   ("slik", "Slik skrev du det", 230), ("naa", "Slag nå", 190),
+                                   ("forslag", "Forslag", 190), ("spart", "Sparer", 80)):
+            self.tre.heading(kol, text=tekst)
+            self.tre.column(kol, width=bredde, anchor="w")
+        self.tre.grid(row=2, column=0, sticky="nsew")
+        rull = ttk.Scrollbar(ramme, orient="vertical", command=self.tre.yview)
+        rull.grid(row=2, column=1, sticky="ns")
+        self.tre.configure(yscrollcommand=rull.set)
+        self.tre.bind("<Double-1>", lambda e: self.rediger())
+
+        nede = ttk.Frame(ramme)
+        nede.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        ttk.Button(nede, text="Rediger i hovedvinduet", command=self.rediger).pack(side="left")
+        self.bruk_knapp = ttk.Button(nede, text="Legg til forslagene for valgte ord", command=self.bruk)
+        self.bruk_knapp.pack(side="left", padx=6)
+        ttk.Button(nede, text="Lukk", command=self.vindu.destroy).pack(side="right")
+        ttk.Label(ramme, text="Sortert etter hvor mange slag du kan spare totalt. Dobbeltklikk et ord for å "
+                              "se alle forslagene og velge selv. Forslagene legges til som et ekstra slag i "
+                              f"{os.path.basename(app.sti)} – det gamle slaget virker fortsatt.",
+                  foreground="#666", wraplength=960).grid(row=4, column=0, sticky="w", pady=(6, 0))
+        self.les()
+
+    @staticmethod
+    def tall(var, standard):
+        try:
+            return max(1, int(var.get()))
+        except (ValueError, TypeError):
+            return standard
+
+    def les(self):
+        try:
+            self.funn = PL.tungvinte_ord(PL.les_filer(self.stier), min_slag=self.tall(self.slag_var, 3))
+        except Exception as e:
+            messagebox.showerror("Kunne ikke lese loggen", str(e), parent=self.vindu)
+            self.funn = {}
+        self.forslag_cache = {}
+        self.fyll()
+
+    def naa(self, ord_):
+        """Slagene ordet har i ordbøkene nå, korteste først."""
+        self.app.slag_for(ord_)  # bygger oppslaget
+        alle = set(self.app._omvendt.get(ord_, []))
+        return sorted(alle, key=lambda s: (s.count("/"), s))
+
+    def beste_forslag(self, ord_, grense):
+        """Ledig slag med færre enn grense slag (det korteste), eller ''."""
+        if ord_ in self.forslag_cache:
+            return self.forslag_cache[ord_]
+        kand = []
+        try:
+            for slag, _, opptatt in G.foreslaa(ord_, self.app, antall=5):
+                if not opptatt:
+                    kand.append(slag)
+            for slag, _, opptatt, _, _ in G.forkortelser(ord_, self.app, slag_for=self.app.slag_for)[:5]:
+                if not opptatt:
+                    kand.append(slag)
+        except Exception:
+            pass
+        kand = [k for k in kand if k.count("/") + 1 < grense]
+        beste = min(kand, key=lambda k: k.count("/")) if kand else ""
+        self.forslag_cache[ord_] = beste
+        return beste
+
+    def fyll(self):
+        min_ganger = self.tall(self.min_var, 2)
+        rader = []
+        for ord_, f in self.funn.items():
+            if f["ganger"] < min_ganger:
+                continue
+            naa = self.naa(ord_)
+            if f["bokstavert"]:
+                brukt = len(ord_)
+                slik = f"bokstavert {f['bokstavert']}×"
+                if f["slag"]:
+                    slik += ", " + f["slag"].most_common(1)[0][0]
+            else:
+                slik = f["slag"].most_common(1)[0][0]
+                brukt = slik.count("/") + 1
+            if f["rettet"]:
+                slik += f" (rettet {f['rettet']}×)"
+            rader.append([ord_, f, slik, naa, brukt])
+        rader.sort(key=lambda r: -(r[1]["ganger"] * (r[4] - 1)))
+        self.tre.delete(*self.tre.get_children())
+        self.rader = {}
+        for nr, (ord_, f, slik, naa, brukt) in enumerate(rader):
+            kortest = naa[0].count("/") + 1 if naa else None
+            if kortest is not None and kortest < brukt:
+                # ordet har allerede et kortere slag enn det du brukte: det er det du bør lære
+                forslag, vis = "", f"finnes: {naa[0]}"
+                spart = (brukt - kortest) * f["ganger"]
+            else:
+                grense = min(brukt, kortest) if kortest else brukt
+                forslag = self.beste_forslag(ord_, grense) if nr < self.MAKS else ""
+                vis = forslag or "–"
+                spart = (brukt - forslag.count("/") - 1) * f["ganger"] if forslag else 0
+            iid = str(nr)
+            self.rader[iid] = {"ord": ord_, "forslag": forslag}
+            self.tre.insert("", "end", iid=iid, values=(
+                ord_, f["ganger"], slik, ", ".join(naa[:2]) or "(mangler)", vis,
+                f"{spart} slag" if spart else ""))
+        bokst = sum(1 for _, f, *_ in rader if f["bokstavert"])
+        self.info.config(text=f"{len(rader)} ord fra {len(self.stier)} loggfil(er): {bokst} bokstavert, "
+                              f"{len(rader) - bokst} med mange slag. «finnes» betyr at ordet allerede har "
+                              f"et kortere slag du kan lære deg.")
+
+    def rediger(self):
+        valgt = self.tre.selection()
+        if not valgt:
+            return
+        self.app.tom_skjema()
+        self.app.ord_var.set(self.rader[valgt[0]]["ord"])
+        self.app.rot.lift()
+        self.app.slag_felt.focus_set()
+
+    def bruk(self):
+        valgt = [self.rader[i] for i in self.tre.selection() if self.rader[i]["forslag"]]
+        if not valgt:
+            messagebox.showinfo("Legg til", "Velg ord som har et forslag.", parent=self.vindu)
+            return
+        endring = self.app.ny_endring(f"la til {len(valgt)} forslag fra Plover-loggen")
+        for r in valgt:
+            if r["forslag"] not in self.app.ordbok and not self.app.hoved.get(r["forslag"]):
+                self.app.sett_slag(endring, self.app.ordbok, r["forslag"], r["ord"])
+        self.app.lagre_endring(endring)
+        self.app.merk_endret()
+        if any(f[1] is self.app.ordbok for f in self.app.hoved_filer):
+            self.app.bygg_hoved()
+        self.app.oppdater_liste()
+        n = len(endring["poster"])
+        self.app.sett_status(f"La til {n} forkortelser fra Plover-loggen. Husk å lagre (Ctrl+S). Ctrl+Z angrer.")
+        self.forslag_cache.clear()
+        self.fyll()
 
 
 class FlereOrd:
@@ -985,8 +1346,10 @@ class FlereOrd:
         if not valgt:
             messagebox.showinfo("Legg til", "Ingen ord er valgt.", parent=self.vindu)
             return
+        endring = self.app.ny_endring(f"la til {len(valgt)} ord")
         for r in valgt:
-            self.app.ordbok[r["slag"]] = r["ord"]
+            self.app.sett_slag(endring, self.app.ordbok, r["slag"], r["ord"])
+        self.app.lagre_endring(endring)
         self.app.merk_endret()
         self.app.oppdater_liste()
         self.app.vis_forslag()
