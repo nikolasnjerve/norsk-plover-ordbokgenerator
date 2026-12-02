@@ -1,0 +1,6 @@
+# Dialektord og eldre skrivemåter fra frekvenslisten som ikke skal med (brukes av lag_ordliste.py --utelat).
+ka
+paa
+efter
+bragt
+tyve
