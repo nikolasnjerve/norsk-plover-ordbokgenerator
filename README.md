@@ -108,6 +108,7 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
   - Du kan også starte det fra *Fil → Bruk slaget i sammensatte ord…*. Appen leter i
     `norsk_ordbank.json` (eller `norsk.json`) og `vipe_main.json` i samme mappe, eller ordbøkene du
     velger i *Fil → Velg ordbøker*.
+- Appen husker ordbøkene du velger i *Fil → Velg ordbøker* (i `innstillinger.json`).
 - **Angre (Ctrl+Z eller *Rediger → Angre*):** angrer de siste endringene én om gangen (opptil 50):
   nye ord, endrede og slettede slag, import, endringer i sammensatte ord og endringer i andre
   ordbøker (som Vipe). Ordbøker som allerede var lagret, lagres på nytt slik de var, og regelen i
@@ -122,6 +123,28 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
   legge dem inn som et ekstra slag (det gamle slaget virker fortsatt).
 
 Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne ord foran de genererte.
+
+## Bøyninger med Vipes stavingsregler
+
+Vipe har stavingsregler og en norsk ordliste (`norske_ord.txt`), så Plover limer endelser riktig
+på ordet foran: sykkel + `{^er}` = sykler, problem + `{^et}` = problemet, gå + `{^er}` = går,
+vakker + `{^ere}` = vakrere. Endelsen kan skrives som eget slag (`SOEUBLG/TPHE` = syklene) eller
+med en endelsestast i samme slag (`SOEURBLG` = sykler: -R = er, -G = ing, -S = es, -N = en).
+Reglene står i `ortografi.py` (samme som i Vipe) og ga riktig form for 97 % av bøyningsformene i
+Norsk ordbank (95 % vektet etter bruk); uregelmessige ord (ha → hadde) står i ordboken.
+
+Nye endelser i Vipe: `*T` = {^t} (stort, nytt), `TK*E` = {^de} (levde), `*EPBD` = {^ende}
+(lesende), `*TS` = {^ste} (viktigste), `A*PB` = {^a} (jenta, husa).
+
+- `lag_ortografi_ordliste.py` lager `norske_ord.txt` fra Norsk ordbank og Språkbankens N-gram.
+- `fjern_boyninger.py` tar ut oppføringer Plover lager selv (19 % av `norsk_ordbank.json`). Den
+  oversetter slagene slik Plover gjør og tar bare ut det som blir nøyaktig likt. Slagene lagres i
+  `<ordbok>_boyninger.json` ved siden av ordboken. Den fila skal *ikke* inn i Plover, men appen
+  leser den, så den ikke foreslår slag Plover bruker til bøyninger.
+
+      python fjern_boyninger.py norsk_ordbank.json --vipe vipe_main.json -o norsk_ordbank.json
+
+- `generator.py ... --uten-boyninger vipe_main.json` gjør det samme når ordboken lages.
 
 ## Tastatur
 

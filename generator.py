@@ -4,6 +4,11 @@ Norsk stenoordbok-generator for Plover.
 
 Bruk:
     python3 generator.py ordliste.txt [norsk.json] [--beskytt vipe_main.json ...] [--uttale uttale_nb.tsv]
+                         [--uten-boyninger vipe_main.json]
+
+--uten-boyninger: tar ut bøyningsformer som Plover lager selv med Vipes stavingsregler
+(sykkel + {^er} = sykler), og lagrer slagene deres i norsk_boyninger.json (se fjern_boyninger.py).
+Krever norske_ord.txt i samme mappe som generatoren.
 
 --uttale: uttalefil fra lag_uttale.py (NB Uttale). Da skrives ordene etter uttalen:
 stavelsesgrensene følger uttalen, stumme bokstaver fjernes (godt -> got), -eren blir
@@ -911,6 +916,11 @@ def main():
         antall = last_uttale(args[i + 1])
         print(f"Leste uttale for {antall} ord fra {args[i + 1]}")
         del args[i:i + 2]
+    uten_boyninger = []
+    while "--uten-boyninger" in args:
+        i = args.index("--uten-boyninger")
+        uten_boyninger.append(args[i + 1])
+        del args[i:i + 2]
     while "--beskytt" in args:
         i = args.index("--beskytt")
         beskytt.append(args[i + 1])
@@ -926,6 +936,20 @@ def main():
             eksisterende.update(json.load(f))
     ordbok, rapport = lag_ordbok(les_ordliste(inn), eksisterende=eksisterende)
     nye = {s: o for s, o in ordbok.items() if s not in eksisterende}
+    if uten_boyninger:
+        # bøyninger Plover lager selv med Vipes stavingsregler, tas ut (se fjern_boyninger.py)
+        import fjern_boyninger as FB
+        import ortografi as O
+        O.last_ordliste(os.path.join(os.path.dirname(os.path.abspath(__file__)), O.ORDLISTE_NAVN))
+        andre = []
+        for sti in uten_boyninger:
+            with open(sti, encoding="utf-8") as f:
+                andre.append(json.load(f))
+        fjern = FB.finn_overflodige(nye, andre)
+        with open(os.path.splitext(ut)[0] + "_boyninger.json", "w", encoding="utf-8") as f:
+            json.dump({s: nye[s] for s in sorted(fjern)}, f, ensure_ascii=False, indent=0)
+        nye = {s: o for s, o in nye.items() if s not in fjern}
+        print(f"  {len(fjern)} bøyninger tatt ut fordi Plover lager dem selv")
     with open(ut, "w", encoding="utf-8") as f:
         json.dump(dict(sorted(nye.items())), f, ensure_ascii=False, indent=0)
     rapport_sti = os.path.splitext(ut)[0] + "_rapport.txt"
