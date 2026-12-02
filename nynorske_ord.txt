@@ -1,0 +1,23 @@
+# Nynorske ord fra frekvenslisten som ikke skal med i ordboken (brukes av lag_ordliste.py --utelat).
+berre
+eg
+ein
+eit
+fekk
+fleire
+gjer
+ikkje
+korleis
+kva
+kyrkja
+meir
+millionar
+mykje
+noko
+nokre
+noreg
+saman
+sidan
+utan
+vere
+vore

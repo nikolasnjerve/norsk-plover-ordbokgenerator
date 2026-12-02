@@ -22,11 +22,12 @@ python3 generator.py ordliste.txt norsk.json
 1. Sett sammen ordlisten fra frekvenslisten (arket «frekvens …» i `ordlister.xlsx`), lemmalisten
    og eventuelt fullformslisten (alle bøyningsformer) fra Norsk ordbank:
    ```
-   python lag_ordliste.py ordlister.xlsx lemma.txt ordliste.txt --fullform fullformsliste.txt --utelat engelske_ord.txt
+   python lag_ordliste.py ordlister.xlsx lemma.txt ordliste.txt --fullform fullformsliste.txt --utelat engelske_ord.txt --utelat nynorske_ord.txt
    ```
    Rekkefølgen: ordene i frekvenslisten, så bøyningsformene av disse, så resten av ordbanken
    (hver grunnform fulgt av sine bøyningsformer). Uten `--fullform` blir det bare grunnformer.
-   `engelske_ord.txt` er engelske ord fra frekvenslisten som ikke skal med (the, you, street …).
+   `engelske_ord.txt` og `nynorske_ord.txt` er engelske og nynorske ord fra frekvenslisten som ikke
+   skal med (the, you, street …; ikkje, kva, noko …).
    Engelske ord som er godkjent i norsk (weekend, sorry, team), står i Norsk ordbank og er med.
 2. Lag ordboken med Vipe beskyttet, så ingen av slagene dine overskrives:
    ```

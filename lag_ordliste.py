@@ -9,8 +9,8 @@ Bruk:
   de vanligste først). Leses uten ekstra pakker.
 - lemma.txt: lemmalisten fra Norsk ordbank (tabulatordelt, kolonnen GRUNNFORM).
 
-- --utelat engelske_ord.txt (valgfritt): ord som ikke skal være med, ett per linje
-  (linjer som begynner med # hoppes over).
+- --utelat engelske_ord.txt (valgfritt, kan gis flere ganger): ord som ikke skal være med,
+  ett per linje (linjer som begynner med # hoppes over).
 - --fullform fullformsliste.txt (valgfritt): alle bøyningsformer fra Norsk ordbank
   (kolonnene LEMMA_ID, OPPSLAG og NORMERING; bare normerte former tas med).
 
@@ -102,10 +102,10 @@ def main():
     args = sys.argv[1:]
     fullform_sti = None
     utelat = set()
-    if "--utelat" in args:
+    while "--utelat" in args:  # kan gis flere ganger
         i = args.index("--utelat")
         with open(args[i + 1], encoding="utf-8") as f:
-            utelat = {l.strip().lower() for l in f if l.strip() and not l.startswith("#")}
+            utelat |= {l.strip().lower() for l in f if l.strip() and not l.startswith("#")}
         del args[i:i + 2]
     if "--fullform" in args:
         i = args.index("--fullform")
