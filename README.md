@@ -59,7 +59,12 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
 - Skriv et ord, så viser appen forslag fra reglene og om slaget er ledig.
 - Du kan velge et forslag eller skrive slaget selv, med V/N eller W/Z og gjerne bindestreker mellom tastene (`VEU-L/-L`, `S-T-H`).
 - Ordene lagres i `egne_ord.json`. Appen sjekker konflikter mot `norsk.json`.
-- *Fil → Importer ordliste…* legger til mange ord på én gang med første ledige slag.
+- **Legg til flere ord** (knappen, *Fil*-menyen eller Ctrl+L): lim inn en liste med ord, trykk
+  *Vis forslag*, og se slagene i en tabell. Ord som finnes fra før hoppes over, konflikter løses i
+  rekkefølgen du limte inn, og ord uten regel (kamp, gni) eller med konflikt kan du gi eget slag
+  ved å dobbeltklikke. Mellomrom slår av og på om et ord tas med. *Legg til* legger alle valgte
+  ord inn samtidig.
+- *Fil → Importer ordliste…* legger til mange ord fra en tekstfil med første ledige slag.
 
 Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne ord foran de genererte.
 

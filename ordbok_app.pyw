@@ -15,7 +15,8 @@ import sys
 import threading
 import traceback
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+import re
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 MAPPE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, MAPPE)
@@ -54,6 +55,7 @@ class App:
         self.lag_meny()
         self.lag_vindu()
         rot.bind("<Control-s>", lambda e: self.lagre())
+        rot.bind("<Control-l>", lambda e: self.flere_ord())
         self.oppdater_tittel()
         self.oppdater_liste()
         self.ord_felt.focus_set()
@@ -70,6 +72,7 @@ class App:
         fil.add_command(label="Lagre som…", command=self.lagre_som)
         fil.add_separator()
         fil.add_command(label="Velg ordbøker å sjekke mot (f.eks. Vipe)…", command=self.velg_hoved)
+        fil.add_command(label="Legg til flere ord…", accelerator="Ctrl+L", command=self.flere_ord)
         fil.add_command(label="Importer ordliste…", command=self.importer)
         fil.add_separator()
         fil.add_command(label="Avslutt", command=self.avslutt)
@@ -116,6 +119,7 @@ class App:
         self.legg_knapp = ttk.Button(knapper, text="Legg til", command=self.legg_til)
         self.legg_knapp.pack(side="left")
         ttk.Button(knapper, text="Tøm", command=self.tom_skjema).pack(side="left", padx=6)
+        ttk.Button(knapper, text="Legg til flere ord…", command=self.flere_ord).pack(side="left")
 
         ttk.Label(v, text="Tips: Du kan skrive V/N eller W/Z, og bindestreker\n"
                           "mellom tastene (S-T-H). Ordboken lagres med "
@@ -473,9 +477,206 @@ class App:
         threading.Thread(target=jobb, daemon=True).start()
         vent()
 
+    def flere_ord(self):
+        FlereOrd(self)
+
     def avslutt(self):
         if self.spor_lagre():
             self.rot.destroy()
+
+
+class FlereOrd:
+    """Vindu for å lime inn mange ord, se forslagene i en tabell, rette og legge dem til samlet."""
+
+    def __init__(self, app):
+        self.app = app
+        self.vindu = tk.Toplevel(app.rot)
+        self.vindu.title("Legg til flere ord")
+        self.vindu.geometry("860x600")
+        self.vindu.transient(app.rot)
+        self.rader = {}  # iid -> {"ord", "slag", "status", "ok"}
+
+        topp = ttk.Frame(self.vindu, padding=10)
+        topp.pack(fill="both", expand=True)
+        topp.columnconfigure(0, weight=1)
+        topp.rowconfigure(3, weight=1)
+
+        ttk.Label(topp, text="Lim inn ord (ett per linje, eller skilt med mellomrom, komma eller "
+                             "semikolon). De først i listen vinner hvis to ord vil ha samme slag.").grid(
+            row=0, column=0, sticky="w")
+        self.tekst = tk.Text(topp, height=6, font=("Segoe UI", 11), wrap="word")
+        self.tekst.grid(row=1, column=0, sticky="ew", pady=(4, 6))
+        self.tekst.focus_set()
+
+        knapper = ttk.Frame(topp)
+        knapper.grid(row=2, column=0, sticky="ew", pady=(0, 6))
+        ttk.Button(knapper, text="Vis forslag", command=self.vis_forslag).pack(side="left")
+        self.info = ttk.Label(knapper, text="")
+        self.info.pack(side="left", padx=10)
+
+        ramme = ttk.Frame(topp)
+        ramme.grid(row=3, column=0, sticky="nsew")
+        ramme.columnconfigure(0, weight=1)
+        ramme.rowconfigure(0, weight=1)
+        self.tre = ttk.Treeview(ramme, columns=("med", "ord", "slag", "status"), show="headings",
+                                selectmode="extended")
+        for kol, tekst, bredde in (("med", "Med", 45), ("ord", "Ord", 170), ("slag", "Slag", 200),
+                                   ("status", "Status", 380)):
+            self.tre.heading(kol, text=tekst)
+            self.tre.column(kol, width=bredde, anchor="w", stretch=(kol == "status"))
+        self.tre.grid(row=0, column=0, sticky="nsew")
+        rull = ttk.Scrollbar(ramme, orient="vertical", command=self.tre.yview)
+        rull.grid(row=0, column=1, sticky="ns")
+        self.tre.configure(yscrollcommand=rull.set)
+        self.tre.bind("<Double-1>", lambda e: self.endre_slag())
+        self.tre.bind("<space>", lambda e: self.veksle())
+        self.tre.bind("<Delete>", lambda e: self.fjern())
+
+        nede = ttk.Frame(topp)
+        nede.grid(row=4, column=0, sticky="ew", pady=(8, 0))
+        ttk.Button(nede, text="Endre slag…", command=self.endre_slag).pack(side="left")
+        ttk.Button(nede, text="Ta med / hopp over", command=self.veksle).pack(side="left", padx=6)
+        ttk.Button(nede, text="Fjern fra listen", command=self.fjern).pack(side="left")
+        ttk.Button(nede, text="Lukk", command=self.vindu.destroy).pack(side="right")
+        self.legg_knapp = ttk.Button(nede, text="Legg til", command=self.legg_til)
+        self.legg_knapp.pack(side="right", padx=6)
+        ttk.Label(topp, text="Dobbeltklikk for å endre et slag. Mellomrom slår av/på om ordet tas med.",
+                  foreground="#666").grid(row=5, column=0, sticky="w", pady=(6, 0))
+
+    # ------------------------------------------------------------ forslag
+    @staticmethod
+    def les_ord(tekst):
+        ut, sett = [], set()
+        for w in re.split(r"[\s,;]+", tekst):
+            w = w.strip(".:!?()[]{}\"'«»")
+            if w and w.lower() not in sett:
+                sett.add(w.lower())
+                ut.append(w)
+        return ut
+
+    def vis_forslag(self):
+        ord_ = self.les_ord(self.tekst.get("1.0", "end"))
+        self.tre.delete(*self.tre.get_children())
+        self.rader = {}
+        if not ord_:
+            self.info.config(text="Ingen ord å vise.")
+            return
+        alle = self.app.alle()
+        kjente = {}
+        for slag, o in alle.items():
+            kjente.setdefault(o.lower(), slag)
+        ny, rapport = G.lag_ordbok(ord_, eksisterende=alle)
+        nye = {o: s for s, o in ny.items() if s not in alle}
+        grunn = {}
+        for o, slag, beste, eier in rapport["stjerne"]:
+            grunn[o] = f"ny – fikk {slag} fordi {beste} brukes av «{eier}»"
+        for o, slag, eier in rapport["manuell"]:
+            grunn[o] = f"konflikt må løses manuelt: {slag} brukes av «{eier}»"
+        for o, komb in rapport["manuelt_skrives"]:
+            grunn[o] = f"må skrives manuelt ({komb}) – dobbeltklikk og skriv slaget"
+        for o, hvorfor in rapport["kan_ikke_skrives"]:
+            grunn[o] = f"kan ikke skrives: {hvorfor} – dobbeltklikk og skriv slaget"
+        for o, slag in rapport["ingen_plass"]:
+            grunn[o] = f"ingen ledig skrivemåte ({slag} er opptatt) – dobbeltklikk og skriv slaget"
+        for nr, o in enumerate(ord_):
+            iid = str(nr)
+            if o in nye:
+                rad = {"ord": o, "slag": nye[o], "status": grunn.get(o, "ny"), "ok": True}
+            elif o.lower() in kjente:
+                rad = {"ord": o, "slag": kjente[o.lower()], "status": "finnes allerede", "ok": False,
+                       "finnes": True}
+            else:
+                rad = {"ord": o, "slag": "", "status": grunn.get(o, "ingen forslag"), "ok": False}
+            self.rader[iid] = rad
+            self.tre.insert("", "end", iid=iid)
+            self.vis_rad(iid)
+        self.oppdater_info()
+
+    def vis_rad(self, iid):
+        r = self.rader[iid]
+        merke = "✓" if r["ok"] else "–"
+        self.tre.item(iid, values=(merke, r["ord"], r["slag"], r["status"]))
+
+    def oppdater_info(self):
+        med = sum(1 for r in self.rader.values() if r["ok"])
+        uten = sum(1 for r in self.rader.values() if not r["ok"] and not r.get("finnes"))
+        finnes = sum(1 for r in self.rader.values() if r.get("finnes"))
+        tekst = f"{med} tas med"
+        if uten:
+            tekst += f", {uten} mangler slag eller er slått av"
+        if finnes:
+            tekst += f", {finnes} finnes allerede"
+        self.info.config(text=tekst)
+        self.legg_knapp.config(text=f"Legg til {med} ord" if med else "Legg til")
+
+    # ------------------------------------------------------------ redigering
+    def valgte(self):
+        return list(self.tre.selection())
+
+    def opptatt_av(self, slag, iid):
+        """Hvem som bruker slaget: ordbøkene eller en annen rad som tas med."""
+        eier, _ = self.app.eier(slag)
+        if eier and eier.lower() != self.rader[iid]["ord"].lower():
+            return eier
+        for annen, r in self.rader.items():
+            if annen != iid and r["ok"] and r["slag"] == slag:
+                return r["ord"]
+        return None
+
+    def endre_slag(self):
+        valgt = self.valgte()
+        if not valgt:
+            return
+        iid = valgt[0]
+        r = self.rader[iid]
+        svar = simpledialog.askstring("Endre slag", f"Slag for «{r['ord']}» (f.eks. VEU-L/-L):",
+                                      initialvalue=r["slag"], parent=self.vindu)
+        if svar is None:
+            return
+        slag = G.normaliser_slag(svar)
+        if slag is None:
+            messagebox.showerror("Ugyldig slag", f"«{svar}» er ikke et gyldig slag.", parent=self.vindu)
+            return
+        eier = self.opptatt_av(slag, iid)
+        if eier and not messagebox.askyesno(
+                "Slaget er opptatt", f"{slag} brukes allerede av «{eier}». Bruke det likevel?",
+                parent=self.vindu):
+            return
+        r.update(slag=slag, ok=True, finnes=False,
+                 status="eget slag" + (f" (overstyrer «{eier}»)" if eier else ""))
+        self.vis_rad(iid)
+        self.oppdater_info()
+
+    def veksle(self):
+        for iid in self.valgte():
+            r = self.rader[iid]
+            if r["slag"]:
+                r["ok"] = not r["ok"]
+                self.vis_rad(iid)
+        self.oppdater_info()
+
+    def fjern(self):
+        for iid in self.valgte():
+            self.rader.pop(iid, None)
+            self.tre.delete(iid)
+        self.oppdater_info()
+
+    def legg_til(self):
+        valgt = [r for r in self.rader.values() if r["ok"] and r["slag"]]
+        if not valgt:
+            messagebox.showinfo("Legg til", "Ingen ord er valgt.", parent=self.vindu)
+            return
+        for r in valgt:
+            self.app.ordbok[r["slag"]] = r["ord"]
+        self.app.merk_endret()
+        self.app.oppdater_liste()
+        self.app.vis_forslag()
+        self.app.sett_status(f"La til {len(valgt)} ord. Husk å lagre (Ctrl+S).")
+        for iid, r in list(self.rader.items()):
+            if r["ok"]:
+                r.update(ok=False, finnes=True, status="lagt til")
+                self.vis_rad(iid)
+        self.oppdater_info()
 
 
 def main():
