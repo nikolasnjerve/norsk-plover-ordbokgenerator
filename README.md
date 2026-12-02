@@ -30,9 +30,10 @@ python3 generator.py ordliste.txt norsk.json
    ```
    python generator.py ordliste.txt norsk_ordbank.json --beskytt vipe_main.json
    ```
-3. Legg eventuelt til forkortede slag for ord med mer enn 4 slag (ved siden av de gamle):
+3. Forkort ord med mer enn 4 slag. Med `--erstatt` fjernes de gamle slagene der det finnes en
+   forkortelse; uten blir forkortelsene lagt til ved siden av:
    ```
-   python legg_til_forkortelser.py norsk_ordbank.json ordliste.txt --beskytt vipe_main.json --uttale uttale_nb.tsv
+   python legg_til_forkortelser.py norsk_ordbank.json ordliste.txt --beskytt vipe_main.json --uttale uttale_nb.tsv --erstatt
    ```
 4. Legg `norsk_ordbank.json` i Plover **under** `vipe_main.json`.
 

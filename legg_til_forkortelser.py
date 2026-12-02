@@ -3,9 +3,10 @@
 Legger forkortede slag til i en generert ordbok, for ord med mer enn 4 slag.
 
 Bruk:
-    python legg_til_forkortelser.py norsk_ordbank.json ordliste.txt --beskytt vipe_main.json --uttale uttale_nb.tsv
+    python legg_til_forkortelser.py norsk_ordbank.json ordliste.txt --beskytt vipe_main.json --uttale uttale_nb.tsv [--erstatt]
 
-- De gamle slagene beholdes; forkortelsene legges til ved siden av.
+- Uten --erstatt beholdes de gamle slagene, og forkortelsene legges til ved siden av.
+  Med --erstatt fjernes det gamle slaget for hvert ord som får en forkortelse.
 - Ordene behandles i rekkefølgen i ordliste.txt (de vanligste først), så de vanligste
   ordene får velge først når to forkortelser ville blitt like.
 - Et forkortet slag brukes bare hvis ingen andre ord bruker det (i ordboken, i de beskyttede
@@ -50,6 +51,9 @@ def _jobb(par):
 def main():
     args = sys.argv[1:]
     beskytt, uttale = [], None
+    erstatt = "--erstatt" in args
+    if erstatt:
+        args.remove("--erstatt")
     while "--beskytt" in args:
         i = args.index("--beskytt"); beskytt.append(args[i + 1]); del args[i:i + 2]
     if "--uttale" in args:
@@ -93,13 +97,18 @@ def main():
                                 " + ".join(deler) if deler and all(deler) else ""))
                 break
     d.update({ny: ord_ for ord_, _, ny, _, _, _ in forslag})
+    if erstatt:
+        for ord_, gammelt, _, _, _, _ in forslag:
+            if d.get(gammelt) == ord_:
+                del d[gammelt]
     with open(ordbok_sti, "w", encoding="utf-8") as f:
         json.dump(dict(sorted(d.items())), f, ensure_ascii=False, indent=0)
     with open("forkortelser.csv", "w", encoding="utf-8-sig", newline="") as f:
         wr = csv.writer(f, delimiter=";")
         wr.writerow(["Ord", "Slag før", "Forkortet slag (lagt til)", "Slag spart", "Hvordan", "Delene er egne ord"])
         wr.writerows(forslag)
-    print(f"La til {len(forslag)} forkortelser i {ordbok_sti} (se forkortelser.csv)")
+    hva = "erstattet med" if erstatt else "la til"
+    print(f"{len(forslag)} ord {hva} forkortelser i {ordbok_sti} (se forkortelser.csv)")
 
 
 if __name__ == "__main__":
