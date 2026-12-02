@@ -463,6 +463,7 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
 
 # ---------------------------------------------------------------- uttale fra NB Uttale
 UTTALE_AUTO = {}  # ord -> (skrivemåte etter uttale med stavelsesgrenser, lånordstavemåte)
+TRYKK_AUTO = {}   # ord -> trykk per stavelse i skrivemåten ("001100"), når uttalefilen har det
 
 
 def last_uttale(sti):
@@ -472,6 +473,8 @@ def last_uttale(sti):
             deler = linje.rstrip("\n").split("\t")
             if len(deler) >= 2:
                 UTTALE_AUTO[deler[0]] = (deler[1], deler[2] if len(deler) > 2 else "")
+                if len(deler) > 3 and deler[3]:
+                    TRYKK_AUTO[deler[0]] = deler[3]
     return len(UTTALE_AUTO)
 
 
@@ -657,8 +660,10 @@ def forkortelser(ord_, ordbok=None, maks_fjernet=3, slag_for=None):
     1. Stamme + eksisterende endelse (fra Vipe og regnearket): potetene = potet PO/TET + -ene TPHE
        -> PO/TET/TPHE; bilen -> PVEULN eller PVEUL/-N. Finnes stammen i ordbøkene dine
        (slag_for), brukes slaget derfra: telefonene = TEL/TPON + TPHE.
-    2. Trykklette e-stavelser tatt bort, med konsonantene flyttet til stavelsen foran
-       (badeball: PVA/TKE/PVAL -> PVAD/PVAL). Første stavelse tas aldri bort.
+    2. Trykklette stavelser tatt bort, med konsonantene flyttet til stavelsen foran
+       (badeball: PVA/TKE/PVAL -> PVAD/PVAL). e-stavelser tas alltid med; stavelser med
+       vokalene i TRYKKLETTE_VOKALER (i, a, o, u) bare når uttalefilen sier at de er
+       trykklette (kapitalkravene -> KAP/TAL/KRA/VE/TPHE). Første stavelse tas aldri bort.
 
     ordbok: noe med .get(slag) for å se om slaget er opptatt. slag_for(ord) -> liste av slag
     ordet har i ordbøkene. Returnerer liste av (slag, antall stavelser spart, opptatt_av,
@@ -711,25 +716,39 @@ def forkortelser(ord_, ordbok=None, maks_fjernet=3, slag_for=None):
             for variant in varianter:
                 legg(variant, len(stav) - len(variant), hvordan)
 
-    # 2. trykklette e-stavelser tatt bort
-    e_stavelser = [i for i, s in enumerate(stav)
-                   if i > 0 and [c for c in s if c in R.VOKALBOKSTAVER] == ["e"]]
-    for antall in range(1, min(maks_fjernet, len(e_stavelser)) + 1):
-        for fjern in combinations(e_stavelser, antall):
+    # 2. trykklette stavelser tatt bort: e-stavelser alltid, og i, a, o, u når uttalen sier
+    #    at stavelsen er trykklett (kapitalkravene -> KAP/TAL/KRA/VE/TPHE)
+    trykk = TRYKK_AUTO.get(lav, "") if form == UTTALE_AUTO.get(lav, ("",))[0] else ""
+    if len(trykk) != len(stav):
+        trykk = ""
+    fjernbare = []
+    for i, s in enumerate(stav):
+        vok = [c for c in s if c in R.VOKALBOKSTAVER]
+        if i == 0 or len(vok) != 1:
+            continue
+        if vok == ["e"] or (vok[0] in R.TRYKKLETTE_VOKALER and trykk and trykk[i] == "0"):
+            fjernbare.append(i)
+    for antall in range(1, min(maks_fjernet, len(fjernbare)) + 1):
+        for fjern in combinations(fjernbare, antall):
             ny = []
             for i, s in enumerate(stav):
                 if i in fjern:
-                    ny[-1] += s.replace("e", "", 1)  # konsonantene flyttes til stavelsen foran
+                    ny[-1] += "".join(c for c in s if c not in R.VOKALBOKSTAVER)  # konsonantene flyttes
                 else:
                     ny.append(s)
             kand = kandidater(".".join(ny))
             if kand:
-                legg(kand[0][0], antall, "e-stavelse tatt bort")
+                vok = sorted({c for i in fjern for c in stav[i] if c in R.VOKALBOKSTAVER})
+                hvordan = "e-stavelse tatt bort" if vok == ["e"] else \
+                    f"trykklett stavelse tatt bort ({', '.join(vok)})"
+                legg(kand[0][0], antall, hvordan)
 
     # stamme fra dine ordbøker + endelse først, så stamme etter reglene + endelse, så e-stavelser;
     # innenfor hver gruppe færrest stavelser spart først
     def gruppe(x):
-        return 0 if "(" in x[4] else 1 if "+" in x[4] else 2
+        if " + -" not in x[4]:
+            return 2                              # stavelser tatt bort
+        return 0 if ") + -" in x[4] else 1        # stamme fra ordbøkene / etter reglene + endelse
     ut.sort(key=lambda x: (gruppe(x), x[1], x[0].count("/")))
     return ut
 

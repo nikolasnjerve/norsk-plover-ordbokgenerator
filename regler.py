@@ -254,6 +254,11 @@ FORSTAVELSER_ALTERNATIV = {
     "øvings": ["OUFGS", "OUF/-GS"],
 }
 
+# Vokaler som kan tas bort i forkortelser når stavelsen er trykklett etter uttalen
+# (kapitalkravene -> KAP/TAL/KRA/VE/TPHE). e-stavelser kan alltid tas bort. Lange
+# vokaler og diftonger (y, æ, ø, å, ei, au, øy) er ikke med: de er oftest ordstammer.
+TRYKKLETTE_VOKALER = ["i", "a", "o", "u"]
+
 # Dobbel konsonant (takk, katt) skrives som enkel. Konflikter (tak/takk) løses
 # med ordfrekvens, og det sjeldneste ordet får * i siste stavelse.  (bekreftet)
 # Er også *-varianten opptatt, får et ord med dobbel konsonant et ekstra slag

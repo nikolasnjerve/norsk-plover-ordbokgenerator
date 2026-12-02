@@ -41,6 +41,7 @@ fra Språkbanken (CC0) skrives ordene etter uttalen i stedet for bare stavemåte
 - **Stumme bokstaver fjernes:** godt `TKPVOT`, billige `PVEU/HREU/E`, vanlig `VAN/HREU`, hva `VA`.
 - **-eren uttales -ern:** sommeren `SO/PHERN`, vinteren `VEUN/TERN`.
 - **eu og oi er diftonger:** europa `AOU/RO/PA` (eu = au), statoil (oi = oj).
+- **Trykk** per stavelse lagres også, og brukes til forkortelser (se under).
 - **Lånord** skrives som de uttales når stavemåten ikke er norsk: journalist `SHOR/TPHA/HREUTS`,
   rock `ROBG`, chips → kjips. Bokstavene c, z, q og x følger fortsatt reglene dine.
 
@@ -67,8 +68,11 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
 - **Forkortelser:** under de vanlige forslagene viser appen kortere slag:
   1. stammen + en eksisterende endelse: potetene `PO/TET/TPHE`, bilen `PVEULN`. Finnes stammen i
      ordbøkene dine, brukes slaget derfra (telefonene `TEL/TPHE`, siden telefon er `TEL` i Vipe);
-  2. trykklette e-stavelser tatt bort, med konsonantene flyttet til stavelsen foran: badeball
-     `PVA/TKE/PVAL` → `PVAD/PVAL`.
+  2. trykklette stavelser tatt bort, med konsonantene flyttet til stavelsen foran: badeball
+     `PVA/TKE/PVAL` → `PVAD/PVAL`. e-stavelser tas alltid med; i, a, o og u (`TRYKKLETTE_VOKALER`
+     i `regler.py`) når uttalefilen sier at stavelsen er trykklett: kapitalkravene
+     `KAP/TAL/KRA/VE/TPHE`, terroristiske `TER/REU/STEU/SKE`. Lange vokaler og diftonger tas
+     ikke bort, fordi de oftest er ordstammer.
   Opptatte slag vises i grått, og appen viser om delene er egne ord hver for seg (bad + ball).
   I *Legg til flere ord* gir **Forkort valgte** de valgte ordene den første ledige forkortelsen.
 - *Fil → Importer ordliste…* legger til mange ord fra en tekstfil med første ledige slag.

@@ -7,7 +7,7 @@ Bruk:
 
 For hvert ord kobles bokstavene til lydene i IPA-transkripsjonen. Ut kommer:
 
-  ord <TAB> skrivemåte etter uttale <TAB> lånordstavemåte
+  ord <TAB> skrivemåte etter uttale <TAB> lånordstavemåte <TAB> trykk
 
 - Skrivemåte etter uttale: ordet med stumme bokstaver fjernet og stavelsesgrenser
   som punktum, f.eks. godt -> got, sommeren -> so.mmern, europa -> eu.ro.pa.
@@ -15,6 +15,9 @@ For hvert ord kobles bokstavene til lydene i IPA-transkripsjonen. Ut kommer:
 - Lånordstavemåte: hele ordet skrevet slik det uttales med norske bokstaver,
   f.eks. rock -> rok, chips -> kjips. Brukes bare når reglene ikke klarer
   ordet etter stavemåten.
+
+- Trykk: én siffer per stavelse i skrivemåten, 1 = trykk (hovedtrykk eller bitrykk),
+  0 = trykklett. Brukes til forkortelser (kapitalkravene -> KAP/TAL/KRA/VE/TPHE).
 
 Finnes det flere uttaler, velges den som ligger nærmest stavemåten.
 Bare ord der noe skiller seg fra vanlig stavemåte, eller som har stavelsesgrenser
@@ -173,8 +176,10 @@ FREMMEDE_PAR = {"ch", "sh", "th", "ph", "ck"}
 RETROFLEKS = set("ɖɭɳʈʂ")
 
 
-def _sett_sammen(bokstaver):
+def _sett_sammen(bokstaver, trykk=None):
     """[(bokstav, stavelse, lyd)] -> skrivemåte med punktum mellom stavelser.
+    Med trykk (liste: har IPA-stavelse nr. trykk?) returneres også trykk per stavelse
+    i skrivemåten som en streng av 1 og 0.
     - r som er del av en retrofleks lyd først i en stavelse, flyttes til stavelsen foran
       (skjorte: sjo.rte -> skjor.te).
     - stavelser uten vokal slås sammen med stavelsen foran (mɛ.st -> mest)."""
@@ -189,16 +194,23 @@ def _sett_sammen(bokstaver):
             grupper[-1][1].append(c)
         else:
             grupper.append([s, [c]])
-    slatt = []
-    for _, bokst in grupper:
+    slatt, nr = [], []   # bokstaver og IPA-stavelser per stavelse i skrivemåten
+    for s, bokst in grupper:
         if slatt and not any(c in VOKALER for c in bokst):
             slatt[-1].extend(bokst)
+            nr[-1].add(s)
         else:
             slatt.append(list(bokst))
+            nr.append({s})
     if len(slatt) > 1 and not any(c in VOKALER for c in slatt[0]):
         slatt[1] = slatt[0] + slatt[1]
+        nr[1] |= nr[0]
         slatt.pop(0)
-    return ".".join("".join(b) for b in slatt)
+        nr.pop(0)
+    form = ".".join("".join(b) for b in slatt)
+    if trykk is None:
+        return form
+    return form, "".join("1" if any(trykk[i] for i in n if i < len(trykk)) else "0" for n in nr)
 
 
 def uttaleform(ord_, ipa):
@@ -233,7 +245,13 @@ def uttaleform(ord_, ipa):
         bokstaver.append((c, forrige, lyd))
     if not any(c in VOKALER for c, _, _ in bokstaver):
         return None
-    return kost, _sett_sammen(bokstaver), fremmed
+    form, trykk = _sett_sammen(bokstaver, trykk_per_stavelse(ipa))
+    return kost, form, fremmed, trykk
+
+
+def trykk_per_stavelse(ipa):
+    """For hver IPA-stavelse: har den trykk (hovedtrykk eller bitrykk)?"""
+    return [any(c in TRYKK for c in s) for s in ipa.split(".")]
 
 
 # ---------------------------------------------------------------- lånord: lyd -> bokstaver
@@ -274,11 +292,11 @@ def main():
             for ipa in dict.fromkeys(ipas):
                 u = uttaleform(ord_, ipa)
                 if u:
-                    forslag.append((u[0], u[1], u[2], ipa))
+                    forslag.append((u[0], u[1], u[2], ipa, u[3]))
             if not forslag:
                 continue
-            _, form, fremmed, beste_ipa = min(forslag)
-            ut.write(f"{ord_}\t{form}\t{laanordform(beste_ipa)}\n")
+            _, form, fremmed, beste_ipa, trykk = min(forslag)
+            ut.write(f"{ord_}\t{form}\t{laanordform(beste_ipa)}\t{trykk}\n")
             skrevet += 1
     print(f"Skrev uttale for {skrevet} ord til {sys.argv[2]}")
 
