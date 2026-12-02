@@ -30,7 +30,11 @@ python3 generator.py ordliste.txt norsk.json
    ```
    python generator.py ordliste.txt norsk_ordbank.json --beskytt vipe_main.json
    ```
-3. Legg `norsk_ordbank.json` i Plover **under** `vipe_main.json`.
+3. Legg eventuelt til forkortede slag for ord med mer enn 4 slag (ved siden av de gamle):
+   ```
+   python legg_til_forkortelser.py norsk_ordbank.json ordliste.txt --beskytt vipe_main.json --uttale uttale_nb.tsv
+   ```
+4. Legg `norsk_ordbank.json` i Plover **under** `vipe_main.json`.
 
 ## Skrive etter uttale (NB Uttale)
 
