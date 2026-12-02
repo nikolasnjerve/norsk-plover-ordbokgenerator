@@ -32,6 +32,26 @@ python3 generator.py ordliste.txt norsk.json
    ```
 3. Legg `norsk_ordbank.json` i Plover **under** `vipe_main.json`.
 
+## Skrive etter uttale (NB Uttale)
+
+Med uttaleleksikonet [NB Uttale](https://www.nb.no/sprakbanken/ressurskatalog/oai-nb-no-sbr-79/)
+fra Språkbanken (CC0) skrives ordene etter uttalen i stedet for bare stavemåten:
+
+- **Stavelser:** stavelsesgrensene følger uttalen (museum `PHU/SE/UPL`, ikke diftong).
+- **Stumme bokstaver fjernes:** godt `TKPVOT`, billige `PVEU/HREU/E`, vanlig `VAN/HREU`, hva `VA`.
+- **-eren uttales -ern:** sommeren `SO/PHERN`, vinteren `VEUN/TERN`.
+- **eu og oi er diftonger:** europa `AOU/RO/PA` (eu = au), statoil (oi = oj).
+- **Lånord** skrives som de uttales når stavemåten ikke er norsk: journalist `SHOR/TPHA/HREUTS`,
+  rock `ROBG`, chips → kjips. Bokstavene c, z, q og x følger fortsatt reglene dine.
+
+Slik lager du uttalefilen (`e_written_pronunciation_lexicon.csv` ligger i `nb_uttale_leksika.zip`):
+```
+python lag_uttale.py e_written_pronunciation_lexicon.csv uttale_nb.tsv
+python generator.py ordliste.txt norsk_ordbank.json --beskytt vipe_main.json --uttale uttale_nb.tsv
+```
+Appen bruker `uttale_nb.tsv` automatisk når den ligger i samme mappe. Ord du har lagt i `UTTALE`
+i `regler.py`, går foran uttalefilen.
+
 ## App for egne ord
 
 Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den trenger ingen ekstra pakker.
@@ -64,7 +84,7 @@ c `KR`, q `KV`, x `KP`.
 
 **Vokaler:**
 a `A`, o `O`, e `E`, u `U`, i `EU`, y `OEU`, å `AU`, æ `AE`, ø `OU`,
-ei `AEU`, ai `AOEU`, au `AOU`, øy `OEU`, oj `AOE`.
+ei `AEU`, ai `AOEU`, au/eu `AOU`, øy `OEU`, oj/oi `AOE`.
 
 **Høyre side (utlyd):**
 k `BG`, m `PL`, lp/lm `*PL`, n `N`, ng `PB`, sj `RB`, kj `FP`, rv `FRB`, nk `FRPB`, j/lj `PBLG`, sk `BGS`,

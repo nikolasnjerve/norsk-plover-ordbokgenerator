@@ -3,7 +3,11 @@
 Norsk stenoordbok-generator for Plover.
 
 Bruk:
-    python3 generator.py ordliste.txt [norsk.json] [--beskytt vipe_main.json ...]
+    python3 generator.py ordliste.txt [norsk.json] [--beskytt vipe_main.json ...] [--uttale uttale_nb.tsv]
+
+--uttale: uttalefil fra lag_uttale.py (NB Uttale). Da skrives ordene etter uttalen:
+stavelsesgrensene følger uttalen, stumme bokstaver fjernes (godt -> got), -eren blir
+-ern (sommeren -> SO/PHERN), og lånord som reglene ikke klarer, skrives som de uttales.
 
 --beskytt: en eksisterende ordbok (kan gis flere ganger). Slagene der blir ikke
 brukt på nytt, og ord som allerede finnes der hoppes over. Den nye ordboken
@@ -120,12 +124,30 @@ def koder_klynge(klynge, tabell, side, navn="", _memo={}):
 LANGE_VOKALER = sorted((v for v in R.VOKALER if len(v) > 1), key=len, reverse=True)
 
 
-def segmenter(ord_):
-    """'skjorte' -> ['skj', 'o', 'rt', 'e', ''] : konsonant, vokal, konsonant, ..., konsonant."""
+def del_grenser(tekst):
+    """'so.mmern' -> ('sommern', {2}): ordet uten punktum og posisjonene der en ny stavelse begynner."""
+    grenser, bare = set(), []
+    for c in tekst:
+        if c == ".":
+            grenser.add(len(bare))
+        else:
+            bare.append(c)
+    return "".join(bare), frozenset(grenser)
+
+
+def med_grenser(bare, grenser):
+    return "".join(("." if i in grenser else "") + c for i, c in enumerate(bare))
+
+
+def segmenter(ord_, grenser=frozenset()):
+    """'skjorte' -> ['skj', 'o', 'rt', 'e', ''] : konsonant, vokal, konsonant, ..., konsonant.
+    grenser: stavelsesgrenser fra uttalen; en diftong deles aldri over en grense (mu.se.um)."""
     deler, kons, i = [], "", 0
     while i < len(ord_):
         treff = None
         for lv in LANGE_VOKALER:
+            if any(i < p < i + len(lv) for p in grenser):
+                continue
             if ord_.startswith(lv, i) and lv[0] in R.VOKALBOKSTAVER:
                 # 'oj' bare som diftong når j ikke står foran en vokal
                 if lv[-1] not in R.VOKALBOKSTAVER and i + len(lv) < len(ord_) and ord_[i + len(lv)] in R.VOKALBOKSTAVER:
@@ -198,7 +220,9 @@ def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=Fal
 
 @lru_cache(maxsize=20000)
 def kandidater(ord_):
-    """Alle skrivemåter for et ord, sortert etter straff. Returnerer liste av (slagtuple, straff)."""
+    """Alle skrivemåter for et ord, sortert etter straff. Returnerer liste av (slagtuple, straff).
+    Ordet kan ha stavelsesgrenser fra uttalen som punktum (so.mmern); de styrer stavelsesdelingen."""
+    ord_, grenser = del_grenser(ord_)
     alle = {}
 
     def legg_til(slag, straff, merknad):
@@ -207,6 +231,7 @@ def kandidater(ord_):
 
     # (stamme, taster bakt inn i siste slag, egne slag til slutt, grunnstraff, merknad)
     varianter = [(ord_, frozenset(), (), 0, frozenset())]
+    # (grensene for en stamme er grensene som ligger inni den)
     alle_endelser = [(e, s, True) for e, s in R.ENDELSER.items()] + \
                     [(e, s, False) for e, s in R.ENDELSER_ALTERNATIV.items()]
     for endelse, streng, forstevalg in alle_endelser:
@@ -225,13 +250,21 @@ def kandidater(ord_):
 
     for stamme, ekstra, tillegg, grunnstraff, endelse_merknad in varianter:
         funnet = []  # (slag, straff, merknad, delestraff) for denne varianten
-        deler = segmenter(stamme)
+        stamme_grenser = frozenset(p for p in grenser if p < len(stamme))
+        deler = segmenter(stamme, stamme_grenser)
         vokaler = deler[1::2]
         klynger = deler[0::2]
         if not vokaler:
             continue
         # klynger[0] = forlyd i første stavelse, klynger[-1] = utlyd i siste
         mellom = [delinger(k) for k in klynger[1:-1]]
+        # ønsket antall bokstaver i utlyden for hver klynge inni ordet, ut fra uttalens stavelsesgrenser
+        onsket, pos = [], 0
+        for nr, d in enumerate(deler):
+            if nr % 2 == 0 and 0 < nr < len(deler) - 1:
+                treff = [p - pos for p in stamme_grenser if pos <= p <= pos + len(d)]
+                onsket.append(len(kollaps_dobbel(d[:treff[0]])) if treff else None)
+            pos += len(d)
         for valg_nr, oppdeling in enumerate(product(*mellom)):
             if valg_nr > 30:
                 break
@@ -244,7 +277,9 @@ def kandidater(ord_):
                     utlyd, neste = klynger[-1], None
                 stavelser.append((forlyd, nuk, utlyd))
                 forlyd = neste
-            delestraff = sum(len(o[0]) for o in oppdeling)  # foretrekk maksimal forlyd
+            # uten uttale: foretrekk maksimal forlyd; med uttale: følg stavelsesgrensene
+            delestraff = sum(len(o[0]) if ø is None else (0 if len(o[0]) == ø else 2 + abs(len(o[0]) - ø))
+                             for o, ø in zip(oppdeling, onsket))
             per_stavelse = []
             for j, (f, n, u) in enumerate(stavelser):
                 siste = j == len(stavelser) - 1
@@ -272,6 +307,7 @@ def kandidater(ord_):
         rest = ord_[len(forstavelse):]
         if not ord_.startswith(forstavelse) or len(rest) < 2 or not any(c in R.VOKALBOKSTAVER for c in rest):
             continue
+        rest = med_grenser(rest, frozenset(p - len(forstavelse) for p in grenser if p > len(forstavelse)))
         for alt_nr, tekst in enumerate(slagliste):
             foran = tolk_slag(tekst)
             if not foran:
@@ -370,8 +406,9 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
         lav = ord_.lower()
         if all(c in "abcdefghijklmnopqrstuvwxyzæøå" for c in lav):
             # lagres som tekst og bare de første forslagene, for å spare minne på store lister
+            _, kand = kandidater_for(lav)
             alle_kand[ord_] = tuple(("/".join(slag_tekst(s) for s in slag), merknad)
-                                    for slag, _, merknad in kandidater(R.UTTALE.get(lav, lav))[:LAGREDE_FORSLAG])
+                                    for slag, _, merknad in kand[:LAGREDE_FORSLAG])
             for tekst, merknad in alle_kand[ord_][:1]:
                 if "viker" not in merknad:
                     forstevalg.setdefault(tekst, ord_)
@@ -385,7 +422,7 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
             continue
         kand = alle_kand[ord_]
         if not kand:
-            lav = R.UTTALE.get(ord_.lower(), ord_.lower())
+            lav = del_grenser(skrivemaater(ord_.lower())[0][0])[0]
             komb = manuell_kombinasjon(lav)
             if komb:
                 rapport["manuelt_skrives"].append((ord_, komb))
@@ -414,6 +451,56 @@ def lag_ordbok(ordliste, eksisterende=None, fremdrift=None):
         else:
             rapport["ingen_plass"].append((ord_, beste))
     return ordbok, rapport
+
+
+# ---------------------------------------------------------------- uttale fra NB Uttale
+UTTALE_AUTO = {}  # ord -> (skrivemåte etter uttale med stavelsesgrenser, lånordstavemåte)
+
+
+def last_uttale(sti):
+    """Leser uttalefilen fra lag_uttale.py (ord, skrivemåte etter uttale, lånordstavemåte)."""
+    with open(sti, encoding="utf-8") as f:
+        for linje in f:
+            deler = linje.rstrip("\n").split("\t")
+            if len(deler) >= 2:
+                UTTALE_AUTO[deler[0]] = (deler[1], deler[2] if len(deler) > 2 else "")
+    return len(UTTALE_AUTO)
+
+
+def utenlandsk_vokalpar(form):
+    """True hvis to vokaler står i samme stavelse uten å være en norsk diftong (jour.na.list)."""
+    bare, grenser = del_grenser(form)
+    for i in range(len(bare) - 1):
+        a, b = bare[i], bare[i + 1]
+        if a in R.VOKALBOKSTAVER and b in R.VOKALBOKSTAVER and (i + 1) not in grenser \
+                and a + b not in R.VOKALER and a != b:
+            return True
+    return False
+
+
+def skrivemaater(lav):
+    """Hvordan et ord skal skrives, i prioritert rekkefølge: (skrivemåte, merknad).
+    Egen uttaleliste (UTTALE) går foran NB Uttale; lånordstavemåten er reserve."""
+    if lav in R.UTTALE:
+        return [(R.UTTALE[lav], frozenset())]
+    if lav in UTTALE_AUTO:
+        form, laan = UTTALE_AUTO[lav]
+        ut = [(form, frozenset())]
+        if laan and laan != form:
+            ut.append((laan, frozenset({"skrevet etter uttale (lånord)"})))
+            if utenlandsk_vokalpar(form):
+                ut.reverse()  # journalist: ou er ingen norsk diftong -> skriv etter uttale
+        return ut
+    return [(lav, frozenset())]
+
+
+def kandidater_for(lav):
+    """Kandidater for et ord etter skrivemåtene over: første skrivemåte som gir noe."""
+    for form, merknad in skrivemaater(lav):
+        kand = kandidater(form)
+        if kand:
+            return form, tuple((s, st, m | merknad) for s, st, m in kand)
+    return skrivemaater(lav)[0][0], ()
 
 
 # ---------------------------------------------------------------- for appen
@@ -462,7 +549,7 @@ def foreslaa(ord_, ordbok, antall=8):
     if not all(c in "abcdefghijklmnopqrstuvwxyzæøå" for c in lav) or not lav:
         return []
     ut = []
-    for slag, _, merknad in kandidater(R.UTTALE.get(lav, lav)):
+    for slag, _, merknad in kandidater_for(lav)[1]:
         tekst = "/".join(slag_tekst(s) for s in slag)
         m = ", ".join(sorted(x for x in merknad if x not in ("viker",)))
         eier = ordbok.get(tekst)
@@ -502,6 +589,11 @@ def skriv_rapport(sti, ordbok, rapport):
 def main():
     args = sys.argv[1:]
     beskytt = []
+    if "--uttale" in args:
+        i = args.index("--uttale")
+        antall = last_uttale(args[i + 1])
+        print(f"Leste uttale for {antall} ord fra {args[i + 1]}")
+        del args[i:i + 2]
     while "--beskytt" in args:
         i = args.index("--beskytt")
         beskytt.append(args[i + 1])

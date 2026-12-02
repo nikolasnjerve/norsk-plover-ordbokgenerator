@@ -41,6 +41,8 @@ VOKALER = {
     "y": ["OEU"],          # alternativ: -PBLG på høyre side (se Y_RESERVE)
     "å": ["AU"], "æ": ["AE"], "ø": ["OU"],
     "oo": ["O"],            # zoo = SO (én stavelse)
+    "eu": ["AOU"],           # diftong som au: europa = AOU/RO/PA
+    "oi": ["AOE"],           # diftong som oj: statoil
     "ei": ["AEU"], "ai": ["AOEU"], "au": ["AOU"], "øy": ["OEU"], "oj": ["AOE"],
 }
 

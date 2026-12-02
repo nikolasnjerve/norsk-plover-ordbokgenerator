@@ -44,6 +44,9 @@ class App:
             self.hoved_sti += " + vipe_main.json"
         self.endret = False
         self.redigerer = None  # slaget som redigeres, eller None
+        # uttalefil fra lag_uttale.py (NB Uttale): skriv ord etter uttale hvis den finnes
+        self.uttale_sti = os.path.join(MAPPE, "uttale_nb.tsv")
+        self.uttale_antall = G.last_uttale(self.uttale_sti) if os.path.exists(self.uttale_sti) else 0
 
         rot.geometry("980x620")
         rot.minsize(800, 480)
@@ -54,6 +57,8 @@ class App:
         self.oppdater_tittel()
         self.oppdater_liste()
         self.ord_felt.focus_set()
+        if self.uttale_antall:
+            self.sett_status(f"Skriver etter uttale: leste {self.uttale_antall} ord fra uttale_nb.tsv")
 
     # ------------------------------------------------------------ oppsett
     def lag_meny(self):
