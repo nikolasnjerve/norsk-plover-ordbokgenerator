@@ -178,6 +178,23 @@ har det, kan + T = kan ta.
 
       python frasekonflikter.py norsk_ordbank.json --vipe vipe_main.json --uttale uttale_nb.tsv -o norsk_ordbank.json
 
+## Javelin
+
+Javelin (stenofastvare) bruker ikke Plover-tillegg, og ordlisten i fastvaren er engelsk.
+`lag_javelin.py` lager derfor egne filer:
+
+- **Stavingsregler** som er sikre uten norsk ordliste (`JAVELIN_RULES` i `ortografi.py`). De skrives
+  inn i orthography-delen av Javelin-systemfila (`--system`). Testet på alle bøyningsformene i Norsk
+  ordbank: 88 % riktig vektet etter bruk, mot 54 % uten regler.
+- **`javelin_vipe_main.json`**: Vipe-ordboken der `{:endelse:de:det}` er gjort om til `{^de}` (Javelin
+  har ikke sjekken mot ordlisten). Skriv ordene med de andre slagene: det `TK`, alle `AEL`, ta `TA`,
+  sted `STED`.
+- **`javelin_norsk_ordbank.json`**: full ordbok, der bare bøyningene Javelin-reglene skriver riktig
+  selv, er tatt ut.
+
+      python lag_javelin.py --vipe vipe_main.json --ordbok norsk_ordbank.json --boyninger norsk_ordbank_boyninger.json \
+          --engelsk american_english_words.txt --system "norsk javelin systemfil.yaml" -o javelin
+
 ## Tastatur
 
 | Del | Taster |

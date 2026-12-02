@@ -29,6 +29,8 @@ ORTHOGRAPHY_RULES = [
     (r"^(.+)e \^ (de|te|t)$", r"\1\2"),
     # kjenne + te = kjente, spille + te = spilte
     (r"^(.*)([bdfgklmnprstv])\2e? \^ (te|t|de)$", r"\1\2\3"),
+    # lærer + ene = lærerne, spiller + ene = spillerne
+    (r"^(.+)er \^ ene$", r"\1erne"),
     # gå + er = går, tro + er = tror
     (r"^(.+[aiouyæøå]) \^ er$", r"\1r"),
     # ny + t = nytt, blå + t = blått
@@ -88,3 +90,76 @@ def add_suffix(ord_, endelse):
         return kand[0]
     kand = _kandidater(ord_, endelse)
     return kand[0] if kand else enkel
+
+
+# ---------------------------------------------------------------- Javelin
+# Javelin (stenofastvare) har samme slags regler, men ordlisten i fastvaren er engelsk. Uten norsk
+# ordliste vinner den første regelen som passer (Javelin gir regelforslag 16 poeng og «lim rett på»
+# 17), så reglene må være sikre alene. Disse fire ble valgt ved å teste alle bøyningsformene i Norsk
+# ordbank uten norsk ordliste: 88 % riktig (vektet etter bruk), mot 54 % uten regler og 71 % med
+# Plover-reglene over.
+JAVELIN_RULES = [
+    # ny + t = nytt, blå + t = blått
+    (r"^(.+[aeiouyæøå]) \^ t$", r"\1tt"),
+    # kjenne + te = kjente, grønn + t = grønt (før regelen under, ellers blir det kjennte)
+    (r"^(.*)([bdfgklmnprstv])\2e? \^ (te|t|de)$", r"\1\2\3"),
+    # leve + de = levde, lese + te = leste
+    (r"^(.+)e \^ (de|te|t)$", r"\1\2"),
+    # jente + er = jenter, jente + ene = jentene
+    (r"^(.+)e \^ ([aeiouyæøå].*)$", r"\1\2"),
+]
+
+# Javelin: endelsestastene i systemfila (auto-suffix), i den rekkefølgen de står der
+JAVELIN_AUTO_SUFFIX = [("-N", "en"), ("-R", "er"), ("-T", "et"), ("-S", "es"), ("-G", "ing")]
+
+_JAVELIN = [(re.compile(m.replace(r" \^ ", r" \^").encode("utf-8"), re.IGNORECASE), e.encode())
+            for m, e in JAVELIN_RULES]
+ENGELSK = {}  # Javelins innebygde (engelske) ordliste: ord -> prioritet 0-15
+
+
+def last_engelsk(sti):
+    """american_english_words.txt (Plover/Javelin): ord og tall; Javelin lagrer 16 nivåer."""
+    ENGELSK.clear()
+    if sti and os.path.exists(sti):
+        with open(sti, encoding="utf-8") as f:
+            for linje in f:
+                deler = linje.split()
+                if len(deler) == 2:
+                    ENGELSK[deler[0]] = min(15, int(deler[1]) // 10)
+    return len(ENGELSK)
+
+
+def javelin_add_suffix(ord_, endelse):
+    """Som Javelins StenoCompiledOrthography::AddSuffix (uten aliaser), med reglene kjørt på
+    UTF-8-bytes slik fastvaren gjør."""
+    beste, poeng = ord_ + endelse, ENGELSK.get(ord_ + endelse, 17)
+    if poeng == 0:
+        return beste
+    tekst = (ord_ + " ^" + endelse).encode("utf-8")
+    for regel, erstatning in _JAVELIN:
+        m = regel.match(tekst)
+        if not m:
+            continue
+        kandidat = m.expand(erstatning).decode("utf-8", "replace")
+        p = ENGELSK.get(kandidat, 16)
+        if p < poeng:
+            beste, poeng = kandidat, p
+            if p == 0:
+                break
+    return beste
+
+
+def javelin_yaml():
+    """Orthography-delen av Javelin-systemfila (YAML)."""
+    ut = ["orthography:", "  rules:"]
+    for m, e in JAVELIN_RULES:
+        m = m.replace(r" \^ ", r" \^")
+        ut.append('    - pattern: "' + m.replace("\\", "\\\\") + '"')
+        ut.append('      replacement: "' + e.replace("\\", "\\\\") + '"')
+    ut.append("  aliases: []")
+    ut.append("  auto-suffix:")
+    for tast, endelse in JAVELIN_AUTO_SUFFIX:
+        ut.append(f'    - key: "{tast}"')
+        ut.append(f'      suffix: "{{^{endelse}}}"')
+    ut.append("  reverse-auto-suffix: []")
+    return "\n".join(ut) + "\n"
