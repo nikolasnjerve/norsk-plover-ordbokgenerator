@@ -22,6 +22,11 @@ MAPPE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, MAPPE)
 import generator as G  # noqa: E402
 import plover_logg as PL  # noqa: E402
+import ortografi as O  # noqa: E402
+import fjern_boyninger as FB  # noqa: E402
+
+# ordlisten Vipe bruker til bøyninger (se ortografi.py)
+ORTOGRAFI_ORD = O.last_ordliste(os.path.join(MAPPE, O.ORDLISTE_NAVN))
 
 MAKS_RADER = 3000
 INNSTILLINGER = os.path.join(MAPPE, "innstillinger.json")
@@ -215,8 +220,29 @@ class App:
         return d
 
     def get(self, slag, standard=None):
-        """Oppslag i egne ord og så hovedordboken (uten å kopiere dem)."""
-        return self.ordbok.get(slag) or self.hoved.get(slag, standard)
+        """Oppslag i egne ord og så hovedordboken (uten å kopiere dem). Et slag Plover bruker til en
+        bøyning med endelsestast (SOEURBLG = sykkel + -R = sykler) regnes også som brukt."""
+        return self.ordbok.get(slag) or self.hoved.get(slag) or self.plover_boyning(slag) or standard
+
+    def plover_boyning(self, slag):
+        """Ordet Plover skriver for et slag som ikke står i ordbøkene, når siste slag er et ord +
+        en endelsestast (-R, -G, -S, -N) og Vipe har endelsen ({^er}). Ellers None."""
+        if not slag or slag[-1] not in "RGSN" or not ORTOGRAFI_ORD:
+            return None
+        deler = slag.split("/")
+        for tast in ("-R", "-G", "-S", "-N"):
+            endelse = self.ordbok.get(tast) or self.hoved.get(tast)
+            m = re.fullmatch(r"\{\^([a-zæøå]+)\}", endelse or "")
+            if not m:
+                continue
+            rest = FB._minus(deler[-1], tast)
+            if rest is None:
+                continue
+            grunn = "/".join(deler[:-1] + [rest])
+            ord_ = self.ordbok.get(grunn) or self.hoved.get(grunn)
+            if ord_ and FB.ORD_RE.fullmatch(ord_):
+                return O.add_suffix(ord_, m.group(1))
+        return None
 
     def slag_for(self, ord_):
         """Slagene et ord har i egne ord og ordbøkene (brukes for stammer i forkortelser)."""
@@ -233,6 +259,9 @@ class App:
             return self.ordbok[slag], "egne"
         if slag in self.hoved:
             return self.hoved[slag], "hoved"
+        boyning = self.plover_boyning(slag)
+        if boyning:
+            return f"{boyning} (bøyning Plover lager)", "hoved"
         return None, None
 
     def sett_status(self, tekst):
