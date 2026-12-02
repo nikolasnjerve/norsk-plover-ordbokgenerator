@@ -4,7 +4,8 @@ Brukes når du har endret en regel og vil oppdatere ordboken uten å lage den p�
 ordlistene. Reglene som sjekkes er de som er merket i NYE_MERKNADER under:
 
   - FORSTAVELSER (for -> TP når for er trykklett: forsoning -> TP/SO/...)
-  - ING_INNI («ing» inni ordet -> konsonant + -G, binde-s på samme slag: TPH-GS)
+  - ING_INNI («ing» -> konsonant + -G, binde-s på samme slag: TPH-GS, forandring -> TPAN/TKR-G)
+  - sj står aldri foran en annen konsonant i forlyden, så sj skrives -RB (hasjrøyker -> HARB/...)
 
 For hvert ord som berøres, velges det korteste ledige slaget blant
   1) reglenes forslag som bruker en ny regel, og
@@ -35,9 +36,19 @@ def slagtekst(slag):
     return "/".join(G.slag_tekst(k) for k in slag)
 
 
-def regelforslag(ord_):
+def regelforslag(ord_, gammelt):
+    """Forslag som bruker en ny regel: for -> TP, ing -> -G, og sj -> -RB (hasjrøyker -> HARB/...)."""
     _, kand = G.kandidater_for(ord_.lower())
-    return [slagtekst(s) for s, st, m in kand if st < 1000 and (m & NYE_MERKNADER)][:15]
+    ut = []
+    for s, st, m in kand:
+        if st >= 1000:
+            continue
+        tekst = slagtekst(s)
+        if m & NYE_MERKNADER:
+            ut.append(tekst)
+        elif "sj" in ord_ and "RB" in tekst and "RB" not in gammelt:
+            ut.append(tekst)
+    return ut[:15]
 
 
 def bret_inn(slag, tast):
@@ -93,13 +104,13 @@ def main():
     for slag, ord_ in ordbok.items():
         if ord_.isalpha() and (ord_ not in gjeldende or slag.count("/") < gjeldende[ord_].count("/")):
             gjeldende[ord_] = slag
-    berort = [w for w in gjeldende if any(t in w for t in ("ing", "for"))]
+    berort = [w for w in gjeldende if any(t in w for t in ("ing", "for", "sj"))]
     berort.sort(key=lambda w: (len(w), w))
 
     nye, endringer = {}, []
     for ord_ in berort:
         gammelt = gjeldende[ord_]
-        forslag = endelsesforslag(ord_, nye, endelser) + regelforslag(ord_)
+        forslag = endelsesforslag(ord_, nye, endelser) + regelforslag(ord_, gammelt)
         beste = None
         for nr, slag in enumerate(forslag):
             if slag == gammelt or (slag in alle and alle[slag] != ord_):

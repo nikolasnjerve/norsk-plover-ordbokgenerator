@@ -206,14 +206,15 @@ def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=Fal
     else:
         u_alt = koder_klynge(kollaps_dobbel(utlyd), R.UTLYD, "H")
     # «ing» inni ordet: konsonanten foran + -G (+ -S for binde-s), uten vokal (nings -> TPH-GS)
-    if (getattr(R, "ING_INNI", False) and nukleus == "i" and not ordslutt and not forste and forlyd
+    if (getattr(R, "ING_INNI", False) and nukleus == "i" and forlyd
             and utlyd[:2] == "ng" and utlyd[2:] in ("", "s")):
         hoyre = taster("G", "H") | (taster("S", "H") if utlyd[2:] == "s" else frozenset())
         for fk, fb, fa, fv, fm in f_alt:
             if fk & hoyre or hoyre & ekstra_utlyd:
                 continue
             merknad = {"ing skrevet -G"} | ({"løses manuelt"} if fm else set()) | ({"viker"} if fv else set())
-            ut.append((fk | hoyre | ekstra_utlyd, 3 * fb + 2 * fa - (8 if utlyd[2:] else 2), frozenset(merknad)))
+            bonus = 8 if (utlyd[2:] and not forste) else 2
+            ut.append((fk | hoyre | ekstra_utlyd, 3 * fb + 2 * fa - bonus, frozenset(merknad)))
     for (fk, fb, fa, fv, fm), (vk, vh, vs), (uk, ub, ua, uv, um) in product(f_alt, vokal_valg(nukleus), u_alt):
         hoyre = uk | vh
         if (uk & vh) or (hoyre & ekstra_utlyd) or (uk & vk) or (fk & (uk | vk)):
@@ -254,6 +255,13 @@ def kandidater(ord_):
         stamme = ord_[: -len(endelse)]
         if not (ord_.endswith(endelse) and any(c in R.VOKALBOKSTAVER for c in stamme)):
             continue
+        if forstevalg and getattr(R, "ING_INNI", False) and endelse == "ing":
+            # «ing» bakes ikke inn i slaget foran når det står flere konsonanter foran, eller uttalen
+            # deler dem (for.an.dring -> TPAN/TKR-G, ikke TPARGDN)
+            hale = len(stamme) - max(i for i, c in enumerate(stamme) if c in R.VOKALBOKSTAVER) - 1
+            klynge = kollaps_dobbel(stamme[len(stamme) - hale:]) if hale else ""
+            if len(klynge) >= 3 or (len(klynge) == 2 and any(len(stamme) - hale < g < len(stamme) for g in grenser)):
+                continue
         tolket = tolk_slag(streng if "/" in streng or not forstevalg else "-" + streng)
         if not tolket or len(tolket) != 1:
             continue
@@ -290,6 +298,9 @@ def kandidater(ord_):
         for valg_nr, oppdeling in enumerate(product(*mellom)):
             if valg_nr > 30:
                 break
+            if any(neste and any(neste.startswith(g) and len(neste) > len(g) for g in ("skj", "sj", "kj", "tj"))
+                   for _, neste in oppdeling):
+                continue
             stavelser = []
             forlyd = klynger[0]
             for i, nuk in enumerate(vokaler):
@@ -339,18 +350,29 @@ def kandidater(ord_):
                 legg_til(tuple(foran) + slag, straff + 10 * len(foran) + alt_nr + reserve,
                          merknad | {"forstavelse fra Vipe"})
 
-    # Trykklette forstavelser med eget slag (for -> TP): førstevalg når uttalen sier at de er trykklette.
+    # Forstavelser med eget slag (for -> TP): først i ordet eller først i et ledd (forsoningsforsøk).
+    # Begynner resten med vokal, blir TP forlyd i neste slag (forandring -> TPAN/TKR-G).
     for forstavelse, tekst in getattr(R, "FORSTAVELSER", {}).items():
-        rest = ord_[len(forstavelse):]
-        if not (ord_.startswith(forstavelse) and len(rest) >= 2 and any(c in R.VOKALBOKSTAVER for c in rest)
-                and _trykklett_forstavelse(ord_, forstavelse)):
-            continue
         foran = tolk_slag(tekst)
-        if not foran:
+        if not foran or len(foran) != 1:
             continue
-        rest = med_grenser(rest, frozenset(p - len(forstavelse) for p in grenser if p > len(forstavelse)))
-        for slag, straff, merknad in [k for k in kandidater(rest) if k[1] < 1000][:3]:
-            legg_til(tuple(foran) + slag, straff + 10 * len(foran) - 5, merknad | {"forstavelse " + forstavelse})
+        for p in _forstavelse_posisjoner(ord_, forstavelse):
+            slutt = p + len(forstavelse)
+            rest = ord_[slutt:]
+            rest_kand = [k for k in kandidater(med_grenser(rest, frozenset(q - slutt for q in grenser if q > slutt)))
+                         if k[1] < 1000][:3]
+            if p == 0:
+                fram = [((), 0, frozenset())]
+            else:
+                fram = [k for k in kandidater(med_grenser(ord_[:p], frozenset(q for q in grenser if q < p)))
+                        if k[1] < 1000][:2]
+            for fs, fst, fm in fram:
+                for slag, straff, merknad in rest_kand:
+                    m = fm | merknad | {"forstavelse " + forstavelse}
+                    st = fst + straff + 10 - 5
+                    legg_til(fs + (foran[0],) + slag, st, m)
+                    if rest[0] in R.VOKALBOKSTAVER and all(k >= M0 for k in slag[0]) and not (slag[0] & foran[0]):
+                        legg_til(fs + (foran[0] | slag[0],) + slag[1:], st - 11, m)
 
     # Endelser og forstavelser er første reserve: rett etter førstevalget, foran andre varianter.
     ENDELSE = {"endelse fra Vipe", "endelse som eget slag", "forstavelse fra Vipe"}
@@ -530,6 +552,45 @@ def skrivemaater(lav):
                 ut.reverse()  # journalist: ou er ingen norsk diftong -> skriv etter uttale
         return ut
     return [(lav, frozenset())]
+
+
+_BOYNING = {"", "e", "er", "en", "et", "ene", "a", "s", "es", "ing", "ingen", "inger", "ingene", "t", "te",
+            "de", "ende", "ert", "erte", "ere", "est", "este"}
+
+
+def _forstavelse_ok(komp, fs):
+    """Er fs (for) en forstavelse i komp? Nei for form + er (former), forum (trykk på for, resten
+    er ikke et ord). Ja når for er trykklett (for.an.dring, 010) eller resten er et ord (forsøk)."""
+    rest = komp[len(fs):]
+    if len(rest) < 2 or not any(c in R.VOKALBOKSTAVER for c in rest):
+        return False
+    for n in range(len(fs) + 1, len(fs) + 3):
+        if _er_kjent_ord(komp[:n]) and komp[n:] in _BOYNING:
+            return False  # form + er, fort + en
+    trykk = TRYKK_AUTO.get(komp)
+    if trykk is None:
+        for n in range(len(komp) - 1, len(fs) + 2, -1):
+            if komp[:n] in TRYKK_AUTO:
+                trykk = TRYKK_AUTO[komp[:n]]
+                break
+    if trykk is None:
+        return True
+    return trykk[:1] == "0" or any(_er_kjent_ord(rest[:n]) for n in range(len(rest), 2, -1))
+
+
+def _forstavelse_posisjoner(lav, fs):
+    """Hvor forstavelsen står først i ordet eller først i et ledd (etter et kjent ord, evt. + s/e)."""
+    ut = []
+    for p in range(0, len(lav) - len(fs) - 1):
+        if not lav.startswith(fs, p):
+            continue
+        if p:
+            foran = lav[:p]
+            if len(foran) < 3 or not (_er_kjent_ord(foran) or (foran[-1] in "se" and _er_kjent_ord(foran[:-1]))):
+                continue
+        if _forstavelse_ok(lav[p:], fs):
+            ut.append(p)
+    return ut
 
 
 def _trykklett_forstavelse(lav, forstavelse):

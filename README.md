@@ -124,18 +124,22 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
 
 Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne ord foran de genererte.
 
-## Forstavelsen for og -ing inni ordet
+## Forstavelsen for, -ing og sj
 
-- **for → `TP`** når for er en trykklett forstavelse (uttalefilen: for.so.ning, trykk 010):
-  forsoning `TP/SOGN`, forklaring `TP/KHRARG`. Former, forum og forsvar (trykk på for) skrives som
-  før. Sammensatte ord uten uttale avgjøres av ordet de begynner med (forsoningsdagen → forsoning).
+- **for → `TP`**, først i ordet og først i et ledd (forsoningsforsøk `TP/SO/TPH-GS/TP/SOUBG`), når
+  for er en forstavelse: trykklett i uttalefilen (for.an.dring, 010) eller resten er et ord
+  (forsøk, forsvar). Begynner resten med vokal, blir `TP` forlyd i neste slag: forandring
+  `TPAN/TKR-G`, foreldre `TPEL/TKRE`. Former, forming og forum skrives som før.
   Står i `FORSTAVELSER` i `regler.py`.
-- **-ing inni ordet → konsonant + `-G`**, uten vokal, og en binde-s kommer på samme slag, som i
-  Vipe (beslutnings `PVE/SHRUT/TPH-GS`): forsoningsdagen `TP/SO/TPH-GS/TKAGN`, avdelingsleder
-  `AF/TKE/HR-GS/...`. Gjelder ikke første stavelse (tingsrett, kringsatt). `ING_INNI` i `regler.py`.
+- **-ing → konsonant + `-G`**, uten vokal, i alle stavelser (ring `R-G`, regning `REG/TPH-G`).
+  En binde-s kommer på samme slag, som i Vipe (beslutnings `PVE/SHRUT/TPH-GS`):
+  forsoningsdagen `TP/SO/TPH-GS/TKAGN`. Etter én konsonant kan -ing fortsatt bakes inn i slaget
+  foran (spising `SPEUGS`), men ikke etter flere (forandring). `ING_INNI` i `regler.py`.
+- **sj → `-RB`**: sj står aldri foran en annen konsonant i forlyden, så hasjrøyker blir
+  `HARB/ROEURBG` (som hasj `HARB`), ikke `HA/SHROEU/KER`.
 - `bruk_nye_regler.py` gir ordene i en ferdig ordbok nye slag etter slike regelendringer (bare
-  når det ikke gir flere slag), og bøyninger følger grunnordet (forsoningsdag + -en = `.../TKAGN`).
-  Kjør `fjern_boyninger.py` etterpå.
+  når det ikke gir flere slag og slaget er ledig), og bøyninger følger grunnordet
+  (forsoningsdag + -en = `.../TKAGN`). Kjør `fjern_boyninger.py` etterpå.
 
 ## Bøyninger med Vipes stavingsregler
 
