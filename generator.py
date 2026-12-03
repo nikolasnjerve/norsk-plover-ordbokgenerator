@@ -3,8 +3,8 @@
 Norsk stenoordbok-generator for Plover.
 
 Bruk:
-    python3 generator.py ordliste.txt [norsk.json] [--beskytt vipe_main.json ...] [--uttale uttale_nb.tsv]
-                         [--uten-boyninger vipe_main.json]
+    python3 generator.py ordliste.txt [norsk.json] [--beskytt vipe_hoved-ordbok.json ...] [--uttale uttale_nb.tsv]
+                         [--uten-boyninger vipe_hoved-ordbok.json]
 
 --uten-boyninger: tar ut bøyningsformer som Plover lager selv med Vipes stavingsregler
 (sykkel + {^er} = sykler), og lagrer slagene deres i norsk_boyninger.json (se fjern_boyninger.py).

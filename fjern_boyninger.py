@@ -11,7 +11,7 @@ nøyaktig det samme ordet uten oppføringen, og fjerner dem:
 
 Grunnord som andre ord trenger, blir alltid stående.
 
-    python fjern_boyninger.py norsk_ordbank.json --vipe vipe_main.json --ordliste norske_ord.txt -o norsk_ordbank.json
+    python fjern_boyninger.py norsk_ordbank.json --vipe vipe_hoved-ordbok.json --ordliste norske_ord.txt -o norsk_ordbank.json
 
 Uten -o skrives bare en rapport. Originalen får en sikkerhetskopi (.bak) hvis den skrives over.
 Slagene som ble fjernet, lagres i <ordbok>_boyninger.json. Den skal IKKE inn i Plover, men appen

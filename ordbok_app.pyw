@@ -70,15 +70,17 @@ class App:
                 self.hoved_filer.append([sti, les_json(sti)])
             except Exception:
                 pass
-        for navn in (() if self.hoved_filer else ("norsk_ordbank.json", "norsk.json", "vipe_main.json")):
+        for navn in (() if self.hoved_filer else ("norsk_ordbank.json", "norsk.json", "vipe_hoved-ordbok.json", "vipe_main.json")):
             sti = os.path.join(MAPPE, navn)
             if os.path.exists(sti):
                 self.hoved_filer.append([sti, les_json(sti)])
                 if navn == "norsk_ordbank.json":
                     break  # den store ordboken erstatter testordboken
-        if not husket and os.path.exists(os.path.join(MAPPE, "vipe_main.json")) and \
-                not any(f[0].endswith("vipe_main.json") for f in self.hoved_filer):
-            self.hoved_filer.append([os.path.join(MAPPE, "vipe_main.json"), les_json(os.path.join(MAPPE, "vipe_main.json"))])
+        for vipe in ("vipe_hoved-ordbok.json", "vipe_main.json"):  # vipe_main.json er det gamle navnet
+            if not husket and os.path.exists(os.path.join(MAPPE, vipe)) and \
+                    not any(f[0].endswith(vipe) for f in self.hoved_filer):
+                self.hoved_filer.append([os.path.join(MAPPE, vipe), les_json(os.path.join(MAPPE, vipe))])
+                break
         self.bygg_hoved()
         self.endret = False
         self.redigerer = None  # slaget som redigeres, eller None

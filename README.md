@@ -33,14 +33,14 @@ python3 generator.py ordliste.txt norsk.json
    Engelske ord som er godkjent i norsk (weekend, sorry, team), står i Norsk ordbank og er med.
 2. Lag ordboken med Vipe beskyttet, så ingen av slagene dine overskrives:
    ```
-   python generator.py ordliste.txt norsk_ordbank.json --beskytt vipe_main.json
+   python generator.py ordliste.txt norsk_ordbank.json --beskytt vipe_hoved-ordbok.json
    ```
 3. Forkort ord med mer enn 4 slag. Med `--erstatt` fjernes de gamle slagene der det finnes en
    forkortelse; uten blir forkortelsene lagt til ved siden av:
    ```
-   python legg_til_forkortelser.py norsk_ordbank.json ordliste.txt --beskytt vipe_main.json --uttale uttale_nb.tsv --erstatt
+   python legg_til_forkortelser.py norsk_ordbank.json ordliste.txt --beskytt vipe_hoved-ordbok.json --uttale uttale_nb.tsv --erstatt
    ```
-4. Legg `norsk_ordbank.json` i Plover **under** `vipe_main.json`.
+4. Legg `norsk_ordbank.json` i Plover **under** `vipe_hoved-ordbok.json`, eller slå den sammen med Vipe-ordboken (slik den nyeste Vipe-versjonen er).
 
 ## Skrive etter uttale (NB Uttale)
 
@@ -58,7 +58,7 @@ fra Språkbanken (CC0) skrives ordene etter uttalen i stedet for bare stavemåte
 Slik lager du uttalefilen (`e_written_pronunciation_lexicon.csv` ligger i `nb_uttale_leksika.zip`):
 ```
 python lag_uttale.py e_written_pronunciation_lexicon.csv uttale_nb.tsv
-python generator.py ordliste.txt norsk_ordbank.json --beskytt vipe_main.json --uttale uttale_nb.tsv
+python generator.py ordliste.txt norsk_ordbank.json --beskytt vipe_hoved-ordbok.json --uttale uttale_nb.tsv
 ```
 Appen bruker `uttale_nb.tsv` automatisk når den ligger i samme mappe. Ord du har lagt i `UTTALE`
 i `regler.py`, går foran uttalefilen.
@@ -69,7 +69,7 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
 
 - Skriv et ord, så viser appen forslag fra reglene og om slaget er ledig.
 - Du kan velge et forslag eller skrive slaget selv, med V/N eller W/Z og gjerne bindestreker mellom tastene (`VEU-L/-L`, `S-T-H`).
-- Ordene lagres i `egne_ord.json`. Appen sjekker konflikter mot `norsk_ordbank.json` (eller `norsk.json`) og `vipe_main.json`.
+- Ordene lagres i `egne_ord.json`. Appen sjekker konflikter mot `norsk_ordbank.json` (eller `norsk.json`) og `vipe_hoved-ordbok.json`.
 - **Legg til flere ord** (knappen, *Fil*-menyen eller Ctrl+L): lim inn en liste med ord, trykk
   *Vis forslag*, og se slagene i en tabell. Ord som finnes fra før hoppes over, konflikter løses i
   rekkefølgen du limte inn, og ord uten regel (kamp, gni) eller med konflikt kan du gi eget slag
@@ -107,7 +107,7 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
     Stammeformene brukes bare der og da; selve ordet (sykkel) lagres som regel i `ledd_slag.json`,
     så generatoren bruker den også neste gang ordboken lages.
   - Du kan også starte det fra *Fil → Bruk slaget i sammensatte ord…*. Appen leter i
-    `norsk_ordbank.json` (eller `norsk.json`) og `vipe_main.json` i samme mappe, eller ordbøkene du
+    `norsk_ordbank.json` (eller `norsk.json`) og `vipe_hoved-ordbok.json` i samme mappe, eller ordbøkene du
     velger i *Fil → Velg ordbøker*.
 - Appen husker ordbøkene du velger i *Fil → Velg ordbøker* (i `innstillinger.json`).
 - **Angre (Ctrl+Z eller *Rediger → Angre*):** angrer de siste endringene én om gangen (opptil 50):
@@ -172,14 +172,14 @@ har det, kan + T = kan ta.
   `<ordbok>_boyninger.json` ved siden av ordboken. Den fila skal *ikke* inn i Plover, men appen
   leser den, så den ikke foreslår slag Plover bruker til bøyninger.
 
-      python fjern_boyninger.py norsk_ordbank.json --vipe vipe_main.json -o norsk_ordbank.json
+      python fjern_boyninger.py norsk_ordbank.json --vipe vipe_hoved-ordbok.json -o norsk_ordbank.json
 
-- `generator.py ... --uten-boyninger vipe_main.json` gjør det samme når ordboken lages.
+- `generator.py ... --uten-boyninger vipe_hoved-ordbok.json` gjør det samme når ordboken lages.
 - `frasekonflikter.py` gir nye slag til ord som ville skjult et ordpar: står «ode» på `O/TKE`, kan
   du aldri skrive «og det». Slike ord får første ledige slag fra reglene eller * i siste slag
   (`O/TKE` → `OD/E`). Appen foreslår heller ikke slike slag.
 
-      python frasekonflikter.py norsk_ordbank.json --vipe vipe_main.json --uttale uttale_nb.tsv -o norsk_ordbank.json
+      python frasekonflikter.py norsk_ordbank.json --vipe vipe_hoved-ordbok.json --uttale uttale_nb.tsv -o norsk_ordbank.json
 
 ## Forstavelser for sammensatte ord (binde-s og binde-e)
 
@@ -245,13 +245,13 @@ Javelin (stenofastvare) bruker ikke Plover-tillegg, og ordlisten i fastvaren er 
 - **Stavingsregler** som er sikre uten norsk ordliste (`JAVELIN_RULES` i `ortografi.py`). De skrives
   inn i orthography-delen av Javelin-systemfila (`--system`). Testet på alle bøyningsformene i Norsk
   ordbank: 88 % riktig vektet etter bruk, mot 54 % uten regler.
-- **`javelin_vipe_main.json`**: Vipe-ordboken der `{:endelse:de:det}` er gjort om til `{^de}` (Javelin
+- **`javelin_vipe_hoved-ordbok.json`**: Vipe-ordboken der `{:endelse:de:det}` er gjort om til `{^de}` (Javelin
   har ikke sjekken mot ordlisten). Skriv ordene med de andre slagene: det `TK`, alle `AEL`, ta `TA`,
   sted `STED`.
 - **`javelin_norsk_ordbank.json`**: full ordbok, der bare bøyningene Javelin-reglene skriver riktig
   selv, er tatt ut.
 
-      python lag_javelin.py --vipe vipe_main.json --ordbok norsk_ordbank.json --boyninger norsk_ordbank_boyninger.json \
+      python lag_javelin.py --vipe vipe_hoved-ordbok.json --ordbok norsk_ordbank.json --boyninger norsk_ordbank_boyninger.json \
           --engelsk american_english_words.txt --system "norsk javelin systemfil.yaml" -o javelin
 
 ## Tastatur

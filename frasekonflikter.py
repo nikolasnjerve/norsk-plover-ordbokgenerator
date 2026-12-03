@@ -6,7 +6,7 @@ slag» (O/TKE = ode, VAR/TKE = varde), kan du aldri skrive ordparet («og det»,
 Plover alltid velger den lengste oppføringen. Skriptet gir slike ord det første ledige slaget
 fra reglene som ikke har samme problem (eller * i siste slag).
 
-    python frasekonflikter.py norsk_ordbank.json --vipe vipe_main.json -o norsk_ordbank.json
+    python frasekonflikter.py norsk_ordbank.json --vipe vipe_hoved-ordbok.json -o norsk_ordbank.json
 """
 
 import argparse
