@@ -95,7 +95,7 @@ def add_suffix(ord_, endelse):
 # ---------------------------------------------------------------- Javelin
 # Javelin (stenofastvare) har samme slags regler, men ordlisten i fastvaren er engelsk. Uten norsk
 # ordliste vinner den første regelen som passer (Javelin gir regelforslag 16 poeng og «lim rett på»
-# 17), så reglene må være sikre alene. Disse fire ble valgt ved å teste alle bøyningsformene i Norsk
+# 17), så reglene må være sikre alene. Disse ble valgt ved å teste alle bøyningsformene i Norsk
 # ordbank uten norsk ordliste: 88 % riktig (vektet etter bruk), mot 54 % uten regler og 71 % med
 # Plover-reglene over.
 JAVELIN_RULES = [
@@ -105,6 +105,8 @@ JAVELIN_RULES = [
     (r"^(.*)([bdfgklmnprstv])\2e? \^ (te|t|de)$", r"\1\2\3"),
     # leve + de = levde, lese + te = leste
     (r"^(.+)e \^ (de|te|t)$", r"\1\2"),
+    # lærer + ene = lærerne (fra den første Javelin-systemfila; vinter + ene blir da vinterne)
+    (r"^(.+)er \^ ene$", r"\1erne"),
     # jente + er = jenter, jente + ene = jentene
     (r"^(.+)e \^ ([aeiouyæøå].*)$", r"\1\2"),
 ]
