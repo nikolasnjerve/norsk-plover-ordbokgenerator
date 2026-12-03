@@ -78,7 +78,8 @@ Dobbeltklikk på `ordbok_app.pyw` (eller kjør `python ordbok_app.pyw`). Den tre
 - **Forkortelser:** under de vanlige forslagene viser appen kortere slag:
   1. stammen + en eksisterende endelse: potetene `PO/TET/TPHE`, bilen `PVEULN`. Finnes stammen i
      ordbøkene dine, brukes slaget derfra (telefonene `TEL/TPHE`, siden telefon er `TEL` i Vipe);
-  2. trykklette stavelser tatt bort, med konsonantene flyttet til stavelsen foran: badeball
+  2. trykklette stavelser tatt bort, med konsonantene flyttet til stavelsen foran (bare når de kan
+     skrives i rekkefølge: utslippskilde blir ikke `*UPLTS/...`): badeball
      `PVA/TKE/PVAL` → `PVAD/PVAL`. e-stavelser tas alltid med; i, a, o og u (`TRYKKLETTE_VOKALER`
      i `regler.py`) når uttalefilen sier at stavelsen er trykklett: kapitalkravene
      `KAP/TAL/KRA/VE/TPHE`, terroristiske `TER/REU/STEU/SKE`. Lange vokaler og diftonger tas
@@ -136,6 +137,8 @@ Legg til `egne_ord.json` i Plover og plasser den **øverst**, så går dine egne
   En binde-s kommer på samme slag, som i Vipe (beslutnings `PVE/SHRUT/TPH-GS`):
   forsoningsdagen `TP/SO/TPH-GS/TKAGN`. Etter én konsonant kan -ing fortsatt bakes inn i slaget
   foran (spising `SPEUGS`), men ikke etter flere (forandring). `ING_INNI` i `regler.py`.
+- **k som uttales kj → `KH`**: uttalefila skriver kilde som kjil.de, så kilde blir `KHEUL/TKE` og
+  utslippskilde `UT/SHREUPS/KHEUL/TKE`. s og kj kan deles mellom to stavelser når uttalen gjør det.
 - **sj → `-RB`**: sj står aldri foran en annen konsonant i forlyden, så hasjrøyker blir
   `HARB/ROEURBG` (som hasj `HARB`), ikke `HA/SHROEU/KER`.
 - `bruk_nye_regler.py` gir ordene i en ferdig ordbok nye slag etter slike regelendringer (bare

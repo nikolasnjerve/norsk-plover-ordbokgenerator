@@ -11,6 +11,7 @@ For hvert ord kobles bokstavene til lydene i IPA-transkripsjonen. Ut kommer:
 
 - Skrivemåte etter uttale: ordet med stumme bokstaver fjernet og stavelsesgrenser
   som punktum, f.eks. godt -> got, sommeren -> so.mmern, europa -> eu.ro.pa.
+  k som uttales kj (foran i og y), skrives kj: kilde -> kjil.de, kyss -> kjyss.
   Vokalene beholder stavemåten (o forblir o selv om den uttales å).
 - Lånordstavemåte: hele ordet skrevet slik det uttales med norske bokstaver,
   f.eks. rock -> rok, chips -> kjips. Brukes bare når reglene ikke klarer
@@ -238,6 +239,10 @@ def uttaleform(ord_, ipa):
             lyd = lyder[lydnr][0]
             if c in "iy" and lyd == "j":
                 c = "j"  # york -> jork
+            if c == "k" and lyd == "ç" and ord_[b + 1:b + 2] != "j":
+                # kilde (çɪldə) -> kjil.de, så k skrives som kj (KH) slik den uttales
+                bokstaver.append(("k", forrige, lyd))
+                c = "j"
         else:
             lyd = None
             if c in FJERNBARE:

@@ -6,6 +6,7 @@ ordlistene. Reglene som sjekkes er de som er merket i NYE_MERKNADER under:
   - FORSTAVELSER (for -> TP når for er trykklett: forsoning -> TP/SO/...)
   - ING_INNI («ing» -> konsonant + -G, binde-s på samme slag: TPH-GS, forandring -> TPAN/TKR-G)
   - sj står aldri foran en annen konsonant i forlyden, så sj skrives -RB (hasjrøyker -> HARB/...)
+  - k som uttales kj (foran i og y), skrives KH: kilde -> KHEUL/TKE (uttalefila skriver kjil.de)
 
 For hvert ord som berøres, velges det korteste ledige slaget blant
   1) reglenes forslag som bruker en ny regel, og
@@ -21,6 +22,7 @@ Kjør fjern_boyninger.py etterpå, så bøyningene Plover lager selv tas ut igje
 import argparse
 import json
 import os
+import re
 import shutil
 
 import fjern_boyninger as FB
@@ -48,6 +50,8 @@ def regelforslag(ord_, gammelt):
             ut.append(tekst)
         elif "sj" in ord_ and "RB" in tekst and "RB" not in gammelt:
             ut.append(tekst)
+        elif re.search("k[iy]", ord_) and tekst.count("KH") > gammelt.count("KH"):
+            ut.append(tekst)  # k som uttales kj: kilde -> KHEUL/TKE
     return ut[:15]
 
 
@@ -145,7 +149,7 @@ def main():
     for slag, ord_ in ordbok.items():
         if ord_.isalpha() and (ord_ not in gjeldende or slag.count("/") < gjeldende[ord_].count("/")):
             gjeldende[ord_] = slag
-    berort = [w for w in gjeldende if any(t in w for t in ("ing", "for", "sj"))]
+    berort = [w for w in gjeldende if any(t in w for t in ("ing", "for", "sj", "ki", "ky"))]
     berort.sort(key=lambda w: (len(w), w))
 
     nye, endringer = {}, []

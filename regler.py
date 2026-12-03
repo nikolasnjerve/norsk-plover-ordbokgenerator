@@ -277,4 +277,4 @@ DOBBEL_KONSONANT_SOM_ENKEL = True
 VOKALBOKSTAVER = set("aeiouyæøå")
 
 # Bokstavgrupper som ikke deles mellom to stavelser (mange -> MAPB/E, ikke MAN/GE).  # ANTATT
-IKKE_DEL = ["ng", "skj", "sj", "kj", "tj"]
+IKKE_DEL = ["ng", "sj", "kj", "tj"]  # skj kan deles s|kj når uttalen gjør det (utslipps.kjil.de)

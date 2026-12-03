@@ -884,6 +884,7 @@ def forkortelser(ord_, ordbok=None, maks_fjernet=3, slag_for=None):
     stav = stavelser(form)
     vanlig = kandidater_for(lav)[1]
     vanlig_slag = "/".join(slag_tekst(s) for s in vanlig[0][0]) if vanlig else None
+    vanlig_bryter = bool(vanlig) and "bryter tasterekkefølgen" in vanlig[0][2]
     sett, ut = set(), []
 
     def legg(variant, spart, hvordan):
@@ -945,7 +946,10 @@ def forkortelser(ord_, ordbok=None, maks_fjernet=3, slag_for=None):
                     ny[-1] += "".join(c for c in s if c not in R.VOKALBOKSTAVER)  # konsonantene flyttes
                 else:
                     ny.append(s)
-            kand = kandidater(".".join(ny))
+            # konsonantene som flyttes, må kunne skrives i rekkefølge: utslippskilde blir ikke
+            # *UPLTS/... (tslpps). Bryter vanlig skrivemåte rekkefølgen selv (abonnement: -nt), er det lov.
+            kand = [k for k in kandidater(".".join(ny))
+                    if "bryter tasterekkefølgen" not in k[2] or vanlig_bryter]
             if kand:
                 vok = sorted({c for i in fjern for c in stav[i] if c in R.VOKALBOKSTAVER})
                 hvordan = "e-stavelse tatt bort" if vok == ["e"] else \
