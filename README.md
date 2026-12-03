@@ -192,6 +192,51 @@ ord som da skrives likt som forstavelse + ord, tas ut av ordboka (sjekket i Plov
 Sammensatte ord uten binde-s/e (sykkelhjelm) skrives fortsatt med egne oppføringer, fordi
 forleddet (sykkel) også er et eget ord.
 
+## Sammensatte ord og trykksvak -el
+
+**Sammensatte ord skrives ledd for ledd.** Konsonantene blir i leddet de hører til, så slagskillet
+går mellom leddene: *bankledelser* = bank + ledelser = PVAFRPB/HRED/SER, ikke PVAN/KHRE/TKEL/SER.
+Leddet skrives slik det står i ordboka di (eller etter reglene), og binde-s bakes inn i forleddet
+(medlems = PHEPL/HREPLS). Ledddelingen kommer fra Norsk ordbanks leddanalyse, laget med:
+
+```
+python lag_ledd.py leddanalyse.txt fullformsliste.txt
+```
+
+Det gir `leddeling.tsv`, som lastes sammen med `uttale_nb.tsv`. Uten den gjetter generatoren
+leddene ut fra ord den kjenner. Når neste ledd begynner med vokal (ka.rak.ter), gjelder uttalen.
+
+**Trykksvak -el i -else tas bort** (som i Vipe): ordet skrives stammen + SE, SEN, SER, STPHE
+eller SES. *Ledelse* = HRED/SE, *ansettelse* = AN/SET/SE, *anmeldelsene* = AN/PHEL/STPHE.
+Endelsene står i `ELSE_ENDELSER` i `regler.py`.
+
+**Ord på -ere og -ering skrives stamme + endelse** (opp.da.te.re, spil.le.re):
+*oppdatere* = OP/TKAT/RE, *parkerer* = PARBG/RER, *monteringen* = PHOTN/R-GN. Bare når det sparer
+slag, og hvert slag i stammen må ha vokal (*spillere* = SPEUL/RE). Endelsene står i `ERE_VERB_ENDELSER`.
+
+## Tasterekkefølgen
+
+Generatoren følger Plover-teoriens regel for å bytte om på tastene (*inversion*): to lyder som står
+ved siden av hverandre i ordet, kan bytte plass **én gang per slag**, og bare når det gjør at ordet
+får plass i **færre slag**. Da kan man gjette seg fram til slaget ut fra reglene.
+
+- Flere bytter i samme slag, en lyd som hopper over flere andre (orkester blir ikke OR/KERTS), eller en
+  tast lagt inni en annen akkord (n = TPH med K midt inni) regnes som **stort avvik**. Slike slag velges
+  bare når ingenting annet går, og står i rapporten med merknaden «stort avvik fra tasterekkefølgen».
+- Et bytte som ikke sparer et slag, havner bak et like kort slag uten bytte («unødvendig bytte»).
+- Stavelsesdelingen prøver delinger nær uttalen før den gir opp (investering = EUN/VE/STE/R-G, ikke EU/TPVHE/...).
+- Vipes egne akkorder regnes som lovlige: kn = TKPH, mj = SKPVHR, lk = -BLG og nst = -SN (kunst = KUSN).
+
+Sjekken ligger i `tasterekkefolge.py` og brukes av `generator.py`, forkortelsene i appen og
+`lag_forstavelser.py`. Den kan også kjøres alene på en ferdig ordbok:
+
+```
+python tasterekkefolge.py norsk_ordbank.json
+```
+
+Det gir `norsk_ordbank_tasterekkefolge.txt` med alle slag som har stort avvik. I `regler.py` slår
+`SJEKK_TASTEREKKEFOLGE = False` av sjekken, og `BRUDD_STRAFF` styrer hvor mye et bytte koster.
+
 ## Javelin
 
 Javelin (stenofastvare) bruker ikke Plover-tillegg, og ordlisten i fastvaren er engelsk.
