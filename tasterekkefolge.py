@@ -196,11 +196,12 @@ def analyser(ord_, slag):
         slag = slag.split("/")
     former = [re.sub(r"[^a-zæøåçéèêüöäóò]", "", ord_.lower())]
     try:
-        form = _g().skrivemaater(ord_.lower())[0][0].replace(".", "")
+        alle = [f.replace(".", "") for f, _ in _g().skrivemaater(ord_.lower())]
     except Exception:
-        form = former[0]
-    if form not in former:
-        former.append(form)
+        alle = []
+    for form in alle:  # også uttalestavemåten (tanke = tang.ke = TAPB/KE)
+        if form not in former:
+            former.append(form)
     beste = None
     for ordet in former:
         res, start, sum_m = [], 0, 0

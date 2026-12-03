@@ -26,6 +26,7 @@ Lager:
     norsk_rapport.txt   ord som fikk *-variant, brøt tasterekkefølgen eller ikke kunne skrives
 """
 import json
+import re
 import os
 import sys
 from functools import lru_cache
@@ -878,7 +879,15 @@ def _fra_ordboka(ord_):
     if not tekst or "*" in tekst:  # * er for å skille ord, ikke en del av leddet (folke = TPOL/KE)
         return None
     slag = tuple(TR.parse(x) for x in tekst.split("/"))
-    if any(k is None for k in slag) or TR.vurder(ord_, tekst) == TR.STOR:
+    if any(k is None for k in slag) or TR.vurder(ord_, tekst) not in (TR.REN, TR.NABO):
+        return None
+    # forkortelser brukes ikke som ledd (vei = V, system = SOEUS, problem = PROBL): ett slag med
+    # vokal per stavelse; bare trykksvak el i -else kan tas bort (ledelse = HRED/SE)
+    stavelser = len(re.findall("[aeiouyæøå]+", ord_))
+    if re.search("else(n|r|ne|s)?$", ord_):
+        stavelser -= 1
+    med_vokal = sum(1 for k in slag if k & TR.MIDT - {TR.STJ})
+    if med_vokal < max(1, stavelser):
         return None
     return slag
 
@@ -887,15 +896,18 @@ def _ledd_kandidater(ledd):
     """Slag for ett ledd i et sammensatt ord: slik leddet står i ordbøkene dine først
     (medlems = medlem + -S bakt inn), så etter reglene."""
     ut = []
+    regel = [k for k in kandidater_for(ledd)[1] if k[1] < 1000]
     slag = _fra_ordboka(ledd)
-    if slag:
+    # leddet fra ordboka brukes når det har like mange slag som etter reglene (tanke = TAPB/KE),
+    # ikke når det er en forkortet variant
+    if slag and (not regel or len(slag) == len(regel[0][0])):
         ut.append((slag, 10 * len(slag), frozenset({"leddets slag fra ordboka"})))
     elif ledd[-1] == "s" and len(ledd) > 3:
         slag = _fra_ordboka(ledd[:-1])
         s_tast = TR.parse("-S")
         if slag and not (slag[-1] & s_tast) and max(slag[-1]) < min(s_tast):
             ut.append((slag[:-1] + (slag[-1] | s_tast,), 10 * len(slag), frozenset({"leddets slag fra ordboka"})))
-    ut += [k for k in kandidater_for(ledd)[1] if k[1] < 1000]
+    ut += regel
     return ut
 
 
