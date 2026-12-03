@@ -287,3 +287,7 @@ SJEKK_TASTEREKKEFOLGE = True
 # Straff for hvert brudd på tasterekkefølgen i en konsonantgruppe (et ekstra slag koster 10).
 # 8 gjør at en annen stavelsesdeling uten brudd velges når den gir like mange slag.
 BRUDD_STRAFF = 8
+
+# Trykksvak «el» i -else tas bort, og ordet skrives stamme + endelse (som i Vipe):
+# ledelse = HRED/SE, ansettelse = AN/SET/SE, bankledelser = PVAFRPB/HRED/SER
+ELSE_ENDELSER = {"elsene": "STPHE", "elsen": "SEN", "elser": "SER", "elses": "SES", "else": "SE"}

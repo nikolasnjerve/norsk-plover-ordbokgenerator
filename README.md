@@ -192,6 +192,24 @@ ord som da skrives likt som forstavelse + ord, tas ut av ordboka (sjekket i Plov
 Sammensatte ord uten binde-s/e (sykkelhjelm) skrives fortsatt med egne oppføringer, fordi
 forleddet (sykkel) også er et eget ord.
 
+## Sammensatte ord og trykksvak -el
+
+**Sammensatte ord skrives ledd for ledd.** Konsonantene blir i leddet de hører til, så slagskillet
+går mellom leddene: *bankledelser* = bank + ledelser = PVAFRPB/HRED/SER, ikke PVAN/KHRE/TKEL/SER.
+Leddet skrives slik det står i ordboka di (eller etter reglene), og binde-s bakes inn i forleddet
+(medlems = PHEPL/HREPLS). Ledddelingen kommer fra Norsk ordbanks leddanalyse, laget med:
+
+```
+python lag_ledd.py leddanalyse.txt fullformsliste.txt
+```
+
+Det gir `leddeling.tsv`, som lastes sammen med `uttale_nb.tsv`. Uten den gjetter generatoren
+leddene ut fra ord den kjenner. Når neste ledd begynner med vokal (ka.rak.ter), gjelder uttalen.
+
+**Trykksvak -el i -else tas bort** (som i Vipe): ordet skrives stammen + SE, SEN, SER, STPHE
+eller SES. *Ledelse* = HRED/SE, *ansettelse* = AN/SET/SE, *anmeldelsene* = AN/PHEL/STPHE.
+Endelsene står i `ELSE_ENDELSER` i `regler.py`.
+
 ## Tasterekkefølgen
 
 Generatoren følger Plover-teoriens regel for å bytte om på tastene (*inversion*): to lyder som står

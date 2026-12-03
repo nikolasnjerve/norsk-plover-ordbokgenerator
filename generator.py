@@ -275,6 +275,14 @@ def kandidater(ord_):
         if all(k >= H0 for k in keys):  # bare høyre side: kan bakes inn i siste slag
             varianter.insert(0, (stamme, keys, (), reserve, merk))
         varianter.append((stamme, frozenset(), (keys,), 600, merk | {"endelse som eget slag"}))
+    # -else uten trykksvak el: stamme + SE/SEN/SER/STPHE/SES (ledelse = HRED/SE)
+    for endelse, streng in getattr(R, "ELSE_ENDELSER", {}).items():
+        stamme = ord_[: -len(endelse)]
+        if ord_.endswith(endelse) and len(stamme) >= 2 and any(c in R.VOKALBOKSTAVER for c in stamme):
+            tolket = tolk_slag(streng)
+            if tolket and len(tolket) == 1:
+                varianter.append((stamme, frozenset(), (tolket[0],), 0, frozenset({"trykksvak el tatt bort"})))
+            break
 
     for stamme, ekstra, tillegg, grunnstraff, endelse_merknad in varianter:
         funnet = []  # (slag, straff, merknad, delestraff) for denne varianten
@@ -537,7 +545,26 @@ def last_uttale(sti):
                 UTTALE_AUTO[deler[0]] = (deler[1], deler[2] if len(deler) > 2 else "")
                 if len(deler) > 3 and deler[3]:
                     TRYKK_AUTO[deler[0]] = deler[3]
+    # leddeling.tsv (fra lag_ledd.py) ved siden av uttalefilen eller generatoren lastes samtidig
+    for mappe in (os.path.dirname(os.path.abspath(sti)), os.path.dirname(os.path.abspath(__file__))):
+        ledd_sti = os.path.join(mappe, "leddeling.tsv")
+        if os.path.exists(ledd_sti):
+            last_leddeling(ledd_sti)
+            break
     return len(UTTALE_AUTO)
+
+
+LEDDELING = {}  # sammensatt ordform -> forledd med fuge, fra Norsk ordbanks leddanalyse (lag_ledd.py)
+
+
+def last_leddeling(sti):
+    with open(sti, encoding="utf-8") as f:
+        for linje in f:
+            deler = linje.rstrip("\n").split("\t")
+            if len(deler) == 2:
+                LEDDELING[deler[0]] = deler[1]
+    sammensatt_deling.cache_clear()
+    return len(LEDDELING)
 
 
 def utenlandsk_vokalpar(form):
@@ -551,9 +578,40 @@ def utenlandsk_vokalpar(form):
     return False
 
 
+def _uttaleform(lav):
+    if lav in R.UTTALE:
+        return R.UTTALE[lav]
+    if lav in UTTALE_AUTO:
+        return UTTALE_AUTO[lav][0]
+    return None
+
+
+@lru_cache(maxsize=100000)
+def sammensatt_form(lav, dybde=0):
+    """Uttaleform for et sammensatt ord som ikke står i uttalefilen, satt sammen av leddenes uttale,
+    så stavelsesgrensen går mellom leddene: bankledelser -> bank.le.del.ser (ikke ban.kle...).
+    Lengste forledd først; forleddet kan ha binde-s eller binde-e (arbeids-, barne-)."""
+    if dybde > 2:
+        return None
+    for p in range(len(lav) - 3, 2, -1):
+        venstre, hoyre = lav[:p], lav[p:]
+        vf = _uttaleform(venstre)
+        if vf is None and venstre[-1] in "se" and len(venstre) > 3:
+            grunn = _uttaleform(venstre[:-1])
+            if grunn is not None:
+                vf = grunn + venstre[-1]
+        if vf is None:
+            continue
+        hf = _uttaleform(hoyre) or sammensatt_form(hoyre, dybde + 1)
+        if hf:
+            return vf + "." + hf
+    return None
+
+
 def skrivemaater(lav):
     """Hvordan et ord skal skrives, i prioritert rekkefølge: (skrivemåte, merknad).
-    Egen uttaleliste (UTTALE) går foran NB Uttale; lånordstavemåten er reserve."""
+    Egen uttaleliste (UTTALE) går foran NB Uttale; lånordstavemåten er reserve.
+    Sammensatte ord uten uttale får leddenes uttale (bank.le.del.ser)."""
     if lav in R.UTTALE:
         return [(R.UTTALE[lav], frozenset())]
     if lav in UTTALE_AUTO:
@@ -564,6 +622,10 @@ def skrivemaater(lav):
             if utenlandsk_vokalpar(form):
                 ut.reverse()  # journalist: ou er ingen norsk diftong -> skriv etter uttale
         return ut
+    if UTTALE_AUTO and getattr(R, "SAMMENSATT_UTTALE", True):
+        form = sammensatt_form(lav)
+        if form:
+            return [(form, frozenset()), (lav, frozenset())]
     return [(lav, frozenset())]
 
 
@@ -786,10 +848,90 @@ def stammeformer(lav):
     return ut
 
 
+@lru_cache(maxsize=100000)
+def sammensatt_deling(lav):
+    """(forledd, resten) når ordet er sammensatt av kjente ord (forleddet kan ha binde-s/-e).
+    Lengste rest først (opp|levelse, ikke opplev|else). Forleddet må ha minst 3 bokstaver og resten
+    minst 4 (bil|ene er ikke sammensatt). Forstavelser med egen regel (for) tas ikke med.
+    Med leddeling.tsv (Norsk ordbanks leddanalyse) brukes bare delingene derfra."""
+    if LEDDELING:
+        forledd = LEDDELING.get(lav)
+        if forledd and forledd not in getattr(R, "FORSTAVELSER", {}):
+            return forledd, lav[len(forledd):]
+        return None
+    for p in range(4, len(lav) - 3):
+        venstre, hoyre = lav[:p], lav[p:]
+        if venstre in getattr(R, "FORSTAVELSER", {}):
+            continue
+        if not (_er_kjent_ord(venstre) or (venstre[-1] in "se" and len(venstre) > 3 and _er_kjent_ord(venstre[:-1]))):
+            continue
+        if hoyre.startswith("else"):
+            continue  # -else er en endelse, ikke et ledd (opplev|else)
+        if _er_kjent_ord(hoyre) or sammensatt_deling(hoyre):
+            return venstre, hoyre
+    return None
+
+
+def _fra_ordboka(ord_):
+    """Slaget ordet har i ordbøkene dine (ORD_SLAG), som tastesett, hvis det følger tasterekkefølgen."""
+    tekst = ORD_SLAG.get(ord_)
+    if not tekst or "*" in tekst:  # * er for å skille ord, ikke en del av leddet (folke = TPOL/KE)
+        return None
+    slag = tuple(TR.parse(x) for x in tekst.split("/"))
+    if any(k is None for k in slag) or TR.vurder(ord_, tekst) == TR.STOR:
+        return None
+    return slag
+
+
+def _ledd_kandidater(ledd):
+    """Slag for ett ledd i et sammensatt ord: slik leddet står i ordbøkene dine først
+    (medlems = medlem + -S bakt inn), så etter reglene."""
+    ut = []
+    slag = _fra_ordboka(ledd)
+    if slag:
+        ut.append((slag, 10 * len(slag), frozenset({"leddets slag fra ordboka"})))
+    elif ledd[-1] == "s" and len(ledd) > 3:
+        slag = _fra_ordboka(ledd[:-1])
+        s_tast = TR.parse("-S")
+        if slag and not (slag[-1] & s_tast) and max(slag[-1]) < min(s_tast):
+            ut.append((slag[:-1] + (slag[-1] | s_tast,), 10 * len(slag), frozenset({"leddets slag fra ordboka"})))
+    ut += [k for k in kandidater_for(ledd)[1] if k[1] < 1000]
+    return ut
+
+
+def _sammensatte_kandidater(lav, kand):
+    """Sammensatte ord skrives som leddene hver for seg når uttalen ikke gir en bedre deling:
+    bankledelser = bank (PVAFRPB) + ledelser (HRED/SER), ikke PVAN/KHRE/TKEL/SER."""
+    if not getattr(R, "SAMMENSATT_UTTALE", True):
+        return kand
+    deling = sammensatt_deling(lav)
+    # neste ledd må begynne med konsonant (bank|ledelser), ellers gjelder uttalen (ka.rak.ter)
+    if not deling or (deling[1][0] in R.VOKALBOKSTAVER and _uttaleform(lav) is not None):
+        return kand
+    venstre, hoyre = deling
+    kv = _ledd_kandidater(venstre)
+    kh = _ledd_kandidater(hoyre)
+    if not kv or not kh:
+        return kand
+    slag = kv[0][0] + kh[0][0]
+    st = kv[0][1] + kh[0][1]
+    vanlige = [(s_, len(s)) for s, s_, m in kand if s_ < 1000]
+    if vanlige and len(slag) <= min(vanlige)[1]:  # ikke flere slag enn førstevalget
+        st = min(st, min(vanlige)[0] - 0.5)
+    merk = kv[0][2] | kh[0][2] | {"satt sammen av leddene"}
+    ny = [(slag, st, merk)]
+    if STJERNE not in slag[-1]:
+        ny.append((slag[:-1] + (slag[-1] | {STJERNE},), st + 1000, merk | {"*"}))
+    ny += [k for k in kand if k[0] not in {x[0] for x in ny}]
+    return tuple(sorted(ny, key=lambda x: x[1]))
+
+
 def kandidater_for(lav):
     """Kandidater for et ord etter skrivemåtene over: første skrivemåte som gir noe.
-    Ord som begynner med et ord fra FASTE_SLAG, bruker det faste slaget for den delen først."""
+    Ord som begynner med et ord fra FASTE_SLAG, bruker det faste slaget for den delen først.
+    Sammensatte ord kan skrives som leddene hver for seg (se _sammensatte_kandidater)."""
     form, kand = _vanlige_kandidater(lav)
+    kand = _sammensatte_kandidater(lav, kand)
     ledd = faste_ledd(lav)
     if ledd:
         kand = ledd + tuple((s, st + 5000, m) for s, st, m in kand)

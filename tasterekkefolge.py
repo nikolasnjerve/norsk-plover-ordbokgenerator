@@ -268,7 +268,8 @@ def ordne(ord_, kandidater, antall=12):
     for s, st, m, vv in sjekket:
         if vv == STOR:
             st, m = st + 5000, m | {"stort avvik fra tasterekkefølgen"}
-        elif vv == NABO and korteste_ren is not None and len(s) >= korteste_ren and st < 1000:
+        elif (vv == NABO and korteste_ren is not None and len(s) >= korteste_ren and st < 1000
+              and "satt sammen av leddene" not in m):  # byttet hører til leddet (arbeids = AR/PVAEUSD)
             st, m = st + 200, m | {"unødvendig bytte i tasterekkefølgen"}
         ut.append((s, st, m))
     ut += list(rest)
