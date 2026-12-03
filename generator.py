@@ -873,6 +873,44 @@ def sammensatt_deling(lav):
     return None
 
 
+def _trykk_paa(lav, pos):
+    """Har stavelsen som bokstav nr. pos står i, trykk etter uttalefilen?"""
+    form, trykk = (UTTALE_AUTO.get(lav) or (None,))[0], TRYKK_AUTO.get(lav, "")
+    if not form or not trykk:
+        return False
+    stavelser = form.split(".")
+    if len(stavelser) != len(trykk) or "".join(stavelser) != lav:
+        return False
+    n = 0
+    for i, st in enumerate(stavelser):
+        if n <= pos < n + len(st):
+            return trykk[i] == "1"
+        n += len(st)
+    return False
+
+
+def _ere_verb_kandidater(lav, kand):
+    """oppdatere = oppdat + RE = OP/TKAT/RE (ERE_VERB_ENDELSER), når trykket ligger på e-en."""
+    for endelse, streng in getattr(R, "ERE_VERB_ENDELSER", {}).items():
+        if not lav.endswith(endelse):
+            continue
+        stamme = lav[: -len(endelse)]
+        if len(stamme) < 2 or not any(c in R.VOKALBOKSTAVER for c in stamme) or not _trykk_paa(lav, len(stamme)):
+            return kand
+        hale = tuple(TR.parse(x) for x in streng.split("/"))
+        st_kand = [k for k in kandidater_for(stamme)[1] if k[1] < 1000]
+        if not st_kand or None in hale:
+            return kand
+        slag = st_kand[0][0] + hale
+        vanlige = [(s_, len(s)) for s, s_, m in kand if s_ < 1000]
+        if vanlige and len(slag) >= min(vanlige)[1]:
+            return kand  # bare når det sparer slag
+        st = min(vanlige)[0] - 0.5 if vanlige else st_kand[0][1] + 10
+        ny = [(slag, st, st_kand[0][2] | {"-ere-verb: stamme + endelse"})]
+        return tuple(sorted(ny + [k for k in kand if k[0] != slag], key=lambda x: x[1]))
+    return kand
+
+
 def _fra_ordboka(ord_):
     """Slaget ordet har i ordbøkene dine (ORD_SLAG), som tastesett, hvis det følger tasterekkefølgen."""
     tekst = ORD_SLAG.get(ord_)
@@ -943,6 +981,7 @@ def kandidater_for(lav):
     Ord som begynner med et ord fra FASTE_SLAG, bruker det faste slaget for den delen først.
     Sammensatte ord kan skrives som leddene hver for seg (se _sammensatte_kandidater)."""
     form, kand = _vanlige_kandidater(lav)
+    kand = _ere_verb_kandidater(lav, kand)
     kand = _sammensatte_kandidater(lav, kand)
     ledd = faste_ledd(lav)
     if ledd:

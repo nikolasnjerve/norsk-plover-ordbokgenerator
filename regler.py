@@ -291,3 +291,8 @@ BRUDD_STRAFF = 8
 # Trykksvak «el» i -else tas bort, og ordet skrives stamme + endelse (som i Vipe):
 # ledelse = HRED/SE, ansettelse = AN/SET/SE, bankledelser = PVAFRPB/HRED/SER
 ELSE_ENDELSER = {"elsene": "STPHE", "elsen": "SEN", "elser": "SER", "elses": "SES", "else": "SE"}
+
+# -ere-verb med trykk på e-en foran r (opp.da.TE.re): stammen + endelsen som eget slag, så e-en
+# faller bort og konsonanten blir i stammen (oppdatere = OP/TKAT/RE, parkerer = PARBG/RER)
+ERE_VERB_ENDELSER = {"eringene": "R-G/TPHE", "eringer": "R-G/ER", "eringen": "R-GN", "eringa": "R-G/A",
+                     "ering": "R-G", "erer": "RER", "ere": "RE"}
