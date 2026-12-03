@@ -87,6 +87,7 @@ UTLYD = {
     "k": ["BG"], "m": ["PL"], "ng": ["PB"], "sj": ["RB"], "kj": ["FP"],
     "rv": ["FRB"], "nk": ["FRPB"], "j": ["PBLG"],
     "sk": ["BGS"], "x": ["BGS"],  # sex = SEBGS (som seks)
+    "nst": ["SZ"],  # som i Vipe: kunst = KUSN, gevinst = TKPVE/VEUSN
     "z": ["S"],                   # jazz = SKWRAS (som jass)
     "c": ["BG"],
 }
@@ -278,3 +279,11 @@ VOKALBOKSTAVER = set("aeiouyæøå")
 
 # Bokstavgrupper som ikke deles mellom to stavelser (mange -> MAPB/E, ikke MAN/GE).  # ANTATT
 IKKE_DEL = ["ng", "sj", "kj", "tj"]  # skj kan deles s|kj når uttalen gjør det (utslipps.kjil.de)
+
+# Plover-regelen for tasterekkefølgen (tasterekkefolge.py): to nabolyder kan bytte plass én gang
+# per slag, og bare når det sparer et slag. Slag med større avvik velges bare når ingenting annet
+# går, og står da i rapporten med merknaden «stort avvik fra tasterekkefølgen».
+SJEKK_TASTEREKKEFOLGE = True
+# Straff for hvert brudd på tasterekkefølgen i en konsonantgruppe (et ekstra slag koster 10).
+# 8 gjør at en annen stavelsesdeling uten brudd velges når den gir like mange slag.
+BRUDD_STRAFF = 8

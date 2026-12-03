@@ -27,6 +27,7 @@ from collections import Counter
 import fjern_boyninger as FB
 import frasekonflikter as FK
 import generator as G
+import tasterekkefolge as TR
 import ortografi as O
 
 
@@ -143,6 +144,8 @@ def main():
         forslag += ["/".join(G.slag_tekst(k) for k in s) for s, st, m in G.kandidater_for(forledd + binding)[1]
                     if st < 1000][:8]
         for slag in forslag:
+            if TR.vurder(forledd + binding, slag) == TR.STOR:
+                continue  # advents blir ikke AD/VETSN (n hopper over t og s)
             if slag not in alle and not FK.skjuler_ordpar(slag, alle, funksjonsord, O.ORD):
                 forstavelser[(forledd, binding)] = slag
                 ordbok[slag] = tekst

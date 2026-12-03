@@ -32,6 +32,7 @@ from functools import lru_cache
 from itertools import product
 
 import regler as R
+import tasterekkefolge as TR
 
 ALLE_TASTER = R.VENSTRE_TASTER + R.MIDT_TASTER + R.HOYRE_TASTER  # 22 taster
 V0, M0, H0 = 0, len(R.VENSTRE_TASTER), len(R.VENSTRE_TASTER) + len(R.MIDT_TASTER)
@@ -194,6 +195,9 @@ def vokal_valg(nukleus):
 
 
 UTLYD_SLUTT = {**R.UTLYD, **R.UTLYD_ORDSLUTT}
+# straff per brudd på tasterekkefølgen; under 10 (prisen for et ekstra slag), så et bytte
+# fortsatt velges når det sparer et slag, men ikke ellers
+BRUDD = getattr(R, "BRUDD_STRAFF", 3)
 
 
 def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=False, forste=False):
@@ -214,12 +218,12 @@ def stavelse_slag(forlyd, nukleus, utlyd, ekstra_utlyd=frozenset(), ordslutt=Fal
                 continue
             merknad = {"ing skrevet -G"} | ({"løses manuelt"} if fm else set()) | ({"viker"} if fv else set())
             bonus = 8 if (utlyd[2:] and not forste) else 2
-            ut.append((fk | hoyre | ekstra_utlyd, 3 * fb + 2 * fa - bonus, frozenset(merknad)))
+            ut.append((fk | hoyre | ekstra_utlyd, BRUDD * fb + 2 * fa - bonus, frozenset(merknad)))
     for (fk, fb, fa, fv, fm), (vk, vh, vs), (uk, ub, ua, uv, um) in product(f_alt, vokal_valg(nukleus), u_alt):
         hoyre = uk | vh
         if (uk & vh) or (hoyre & ekstra_utlyd) or (uk & vk) or (fk & (uk | vk)):
             continue
-        straff = 3 * (fb + ub) + 2 * (fa + ua) + vs + (2 if vh else 0)
+        straff = BRUDD * (fb + ub) + 2 * (fa + ua) + vs + (2 if vh else 0)
         merknad = set()
         if fb + ub:
             merknad.add("bryter tasterekkefølgen")
@@ -295,9 +299,18 @@ def kandidater(ord_):
                     mellom.append(delinger(d))
                     onsket.append(len(kollaps_dobbel(d[:treff[0]])) if treff else None)
             pos += len(d)
-        for valg_nr, oppdeling in enumerate(product(*mellom)):
-            if valg_nr > 30:
+        # Prøv de 31 oppdelingene som ligger nærmest uttalen (eller maksimal forlyd) først, ikke bare
+        # de første i produktet: ellers blir første klynge aldri prøvd delt (in.ve.ste.ring -> EUN/VES,
+        # ikke EU/TPVHE).
+        rang = [{o: (abs(len(o[0]) - ø) if ø is not None else i) for i, o in enumerate(m)}
+                for m, ø in zip(mellom, onsket)]
+        alle_oppdelinger = []
+        for nr, opp in enumerate(product(*mellom)):
+            if nr >= 5000:
                 break
+            alle_oppdelinger.append((sum(r[o] for r, o in zip(rang, opp)), nr, opp))
+        alle_oppdelinger.sort()
+        for _, _, oppdeling in alle_oppdelinger[:31]:
             if any(neste and any(neste.startswith(g) and len(neste) > len(g) for g in ("skj", "sj", "kj", "tj"))
                    for _, neste in oppdeling):
                 continue
@@ -779,8 +792,9 @@ def kandidater_for(lav):
     form, kand = _vanlige_kandidater(lav)
     ledd = faste_ledd(lav)
     if ledd:
-        return form, ledd + tuple((s, st + 5000, m) for s, st, m in kand)
-    return form, kand
+        kand = ledd + tuple((s, st + 5000, m) for s, st, m in kand)
+    # Plover-regelen for tasterekkefølgen: stort avvik bakerst, nabobytte bare når det sparer et slag
+    return form, TR.ordne(lav, kand)
 
 
 # ---------------------------------------------------------------- for appen
@@ -891,6 +905,8 @@ def forkortelser(ord_, ordbok=None, maks_fjernet=3, slag_for=None):
         slag = "/".join(slag_tekst(k) for k in variant)
         if spart < 1 or slag == vanlig_slag or slag in sett:
             return
+        if getattr(R, "SJEKK_TASTEREKKEFOLGE", True) and TR.vurder(ord_, slag) == TR.STOR:
+            return  # flytter bokstaver for langt fra rekkefølgen (utslippskilde blir ikke *UPLTS/...)
         sett.add(slag)
         eier = ordbok.get(slag) if ordbok is not None else None
         if eier and eier.lower() == lav:
@@ -946,10 +962,10 @@ def forkortelser(ord_, ordbok=None, maks_fjernet=3, slag_for=None):
                     ny[-1] += "".join(c for c in s if c not in R.VOKALBOKSTAVER)  # konsonantene flyttes
                 else:
                     ny.append(s)
-            # konsonantene som flyttes, må kunne skrives i rekkefølge: utslippskilde blir ikke
-            # *UPLTS/... (tslpps). Bryter vanlig skrivemåte rekkefølgen selv (abonnement: -nt), er det lov.
+            # konsonantene som flyttes, må kunne skrives i rekkefølge; legg() sjekker tasterekkefølgen
             kand = [k for k in kandidater(".".join(ny))
-                    if "bryter tasterekkefølgen" not in k[2] or vanlig_bryter]
+                    if "bryter tasterekkefølgen" not in k[2] or vanlig_bryter
+                    or getattr(R, "SJEKK_TASTEREKKEFOLGE", True)]
             if kand:
                 vok = sorted({c for i in fjern for c in stav[i] if c in R.VOKALBOKSTAVER})
                 hvordan = "e-stavelse tatt bort" if vok == ["e"] else \

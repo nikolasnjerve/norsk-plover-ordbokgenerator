@@ -192,6 +192,29 @@ ord som da skrives likt som forstavelse + ord, tas ut av ordboka (sjekket i Plov
 Sammensatte ord uten binde-s/e (sykkelhjelm) skrives fortsatt med egne oppføringer, fordi
 forleddet (sykkel) også er et eget ord.
 
+## Tasterekkefølgen
+
+Generatoren følger Plover-teoriens regel for å bytte om på tastene (*inversion*): to lyder som står
+ved siden av hverandre i ordet, kan bytte plass **én gang per slag**, og bare når det gjør at ordet
+får plass i **færre slag**. Da kan man gjette seg fram til slaget ut fra reglene.
+
+- Flere bytter i samme slag, en lyd som hopper over flere andre (orkester blir ikke OR/KERTS), eller en
+  tast lagt inni en annen akkord (n = TPH med K midt inni) regnes som **stort avvik**. Slike slag velges
+  bare når ingenting annet går, og står i rapporten med merknaden «stort avvik fra tasterekkefølgen».
+- Et bytte som ikke sparer et slag, havner bak et like kort slag uten bytte («unødvendig bytte»).
+- Stavelsesdelingen prøver delinger nær uttalen før den gir opp (investering = EUN/VE/STE/R-G, ikke EU/TPVHE/...).
+- Vipes egne akkorder regnes som lovlige: kn = TKPH, mj = SKPVHR, lk = -BLG og nst = -SN (kunst = KUSN).
+
+Sjekken ligger i `tasterekkefolge.py` og brukes av `generator.py`, forkortelsene i appen og
+`lag_forstavelser.py`. Den kan også kjøres alene på en ferdig ordbok:
+
+```
+python tasterekkefolge.py norsk_ordbank.json
+```
+
+Det gir `norsk_ordbank_tasterekkefolge.txt` med alle slag som har stort avvik. I `regler.py` slår
+`SJEKK_TASTEREKKEFOLGE = False` av sjekken, og `BRUDD_STRAFF` styrer hvor mye et bytte koster.
+
 ## Javelin
 
 Javelin (stenofastvare) bruker ikke Plover-tillegg, og ordlisten i fastvaren er engelsk.
