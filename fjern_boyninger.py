@@ -153,10 +153,26 @@ def oversett(slagliste, oppslag, tastoppslag, lengste):
         i, s, tekst = funnet
         del oversatt[i:]
         oversatt.append((s, tekst))
-    # formater: ord med mellomrom, {^endelse} limes på med stavingsreglene
+    # formater: ord med mellomrom, {^endelse} limes på med stavingsreglene, og forstavelser
+    # (medlems{^} eller {medlems^}) limes til ordet etter
     ord_ = []
+    lim = False
     for _, tekst in oversatt:
         for del_ in tekst.split(" "):
+            m = re.fullmatch(r"\{([^{}^]+)\^\}|([^{}]+)\{\^\}", del_)
+            if m:
+                fs = m.group(1) or m.group(2)
+                if lim and ord_:
+                    ord_[-1] += fs
+                else:
+                    ord_.append(fs)
+                lim = True
+                continue
+            if lim and ord_ and not ENDELSE_RE.fullmatch(del_) and not VILKAR_RE.fullmatch(del_):
+                ord_[-1] += del_
+                lim = False
+                continue
+            lim = False
             m = ENDELSE_RE.fullmatch(del_)
             v = VILKAR_RE.fullmatch(del_)
             if m and ord_:

@@ -181,6 +181,17 @@ har det, kan + T = kan ta.
 
       python frasekonflikter.py norsk_ordbank.json --vipe vipe_main.json --uttale uttale_nb.tsv -o norsk_ordbank.json
 
+## Forstavelser for sammensatte ord (binde-s og binde-e)
+
+`lag_forstavelser.py` lager oppføringer som limer neste ord på, for forledd som står i minst fem
+sammensatte ord: `PHED/HREPLS` = `medlems{^}`, så `PHED/HREPLS/TAL` = medlemstall, og
+`TPU/TKPVHRE` = `fugle{^}`. Slaget for binde-s er forleddets slag med `-S`. Leddanalysen i Norsk
+ordbank avgjør hva som er et sammensatt ord (asfaltering er ikke asfalt + e + ring). Sammensatte
+ord som da skrives likt som forstavelse + ord, tas ut av ordboka (sjekket i Plover).
+
+Sammensatte ord uten binde-s/e (sykkelhjelm) skrives fortsatt med egne oppføringer, fordi
+forleddet (sykkel) også er et eget ord.
+
 ## Javelin
 
 Javelin (stenofastvare) bruker ikke Plover-tillegg, og ordlisten i fastvaren er engelsk.
