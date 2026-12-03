@@ -9,10 +9,10 @@ Javelin bruker ikke Plover-tillegg, så tre ting må gjøres annerledes:
 3. Ordboken får tilbake bøyningene som Plover lager selv, men som Javelin-reglene ikke klarer.
    Bare bøyninger Javelin skriver riktig selv, tas ut.
 
-    python lag_javelin.py --vipe vipe_main.json --ordbok norsk_ordbank.json \\
+    python lag_javelin.py --vipe vipe_hoved-ordbok.json --ordbok norsk_ordbank.json \\
         --boyninger norsk_ordbank_boyninger.json --system "norsk javelin systemfil.yaml" -o javelin
 
-Lager i mappen -o: javelin_vipe_main.json, javelin_norsk_ordbank.json og en liste over det som er
+Lager i mappen -o: javelin_vipe_hoved-ordbok.json, javelin_norsk_ordbank.json og en liste over det som er
 tatt ut. Med --system skrives orthography-delen i systemfila om (en .bak-kopi lages først).
 """
 
@@ -58,7 +58,7 @@ def bytt_orthography(sti):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--vipe", required=True, help="vipe_main.json")
+    ap.add_argument("--vipe", required=True, help="vipe_hoved-ordbok.json")
     ap.add_argument("--ordbok", required=True, help="norsk_ordbank.json")
     ap.add_argument("--boyninger", help="norsk_ordbank_boyninger.json (bøyningene Plover lager selv)")
     ap.add_argument("--engelsk", help="american_english_words.txt (Javelins innebygde ordliste)")
@@ -70,7 +70,7 @@ def main():
 
     with open(a.vipe, encoding="utf-8") as f:
         vipe, endret = javelin_vipe(json.load(f))
-    with open(os.path.join(a.ut, "javelin_vipe_main.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(a.ut, "javelin_vipe_hoved-ordbok.json"), "w", encoding="utf-8") as f:
         json.dump(vipe, f, ensure_ascii=False, indent=0)
 
     with open(a.ordbok, encoding="utf-8") as f:
@@ -97,7 +97,7 @@ def main():
     if a.system:
         bytt_orthography(a.system)
 
-    print(f"javelin_vipe_main.json: {len(vipe)} oppføringer, {len(endret)} endelser gjort om: "
+    print(f"javelin_vipe_hoved-ordbok.json: {len(vipe)} oppføringer, {len(endret)} endelser gjort om: "
           + ", ".join(f"{s} = {n}" for s, _, n in endret))
     print(f"javelin_norsk_ordbank.json: {len(ny)} oppføringer ({len(fjern)} bøyninger skriver Javelin selv, "
           f"{hele - len(ny) - 0} tatt ut av {hele})")

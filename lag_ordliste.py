@@ -27,7 +27,7 @@ Duplikater
 (også med ulik stor/liten forbokstav) fjernes. Resultatet kan sendes rett til
 generatoren:
 
-    python generator.py ordliste.txt norsk.json --beskytt vipe_main.json
+    python generator.py ordliste.txt norsk.json --beskytt vipe_hoved-ordbok.json
 """
 import re
 import sys

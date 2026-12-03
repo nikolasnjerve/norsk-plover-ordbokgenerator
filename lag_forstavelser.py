@@ -12,7 +12,7 @@ reglenes forslag for ordet + s. Forstavelser som har slag fra før (f.eks. i Vip
 Deretter tas sammensatte ord ut når forstavelsen + slaget for resten gir nøyaktig samme ord
 i Plover (oversatt slik Plover gjør, se fjern_boyninger.oversett).
 
-    python lag_forstavelser.py norsk_ordbank.json --vipe vipe_main.json --uttale uttale_nb.tsv \
+    python lag_forstavelser.py norsk_ordbank.json --vipe vipe_hoved-ordbok.json --uttale uttale_nb.tsv \
         --leddanalyse leddanalyse.txt --fullformer fullformsliste.txt -o norsk_ordbank.json
 
 Kjør fjern_boyninger.py etterpå (på den fulle ordboka) som før.

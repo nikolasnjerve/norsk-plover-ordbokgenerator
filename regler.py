@@ -106,7 +106,7 @@ ENDELSER = {
     "ing": "G",
 }
 
-# Endelser fra Plover Vipe (vipe_main.json, {^...}-oppføringene). Brukes når
+# Endelser fra Plover Vipe (vipe_hoved-ordbok.json, {^...}-oppføringene). Brukes når
 # førstevalget er opptatt, før *. Endelser med bare høyre side kan også bakes inn
 # i siste slag (lønner -> HROURN eller HROUN/-R).
 ENDELSER_ALTERNATIV = {
@@ -138,7 +138,7 @@ FORSTAVELSER = {"for": "TP"}
 # True: Vipe-formene konkurrerer fritt, og den korteste skrivemåten vinner (arbeidsplass -> ARBS/PHRAS).
 VIPE_SOM_FORSTEVALG = False
 
-# Forstavelser fra Plover Vipe (vipe_main.json, {...^}- og ...{^}-oppføringene).
+# Forstavelser fra Plover Vipe (vipe_hoved-ordbok.json, {...^}- og ...{^}-oppføringene).
 # Brukes når førstevalget er opptatt, sammen med endelsene og før *.
 # Resten av ordet skrives etter reglene: arbeidsplass -> ARBS/PHRAS.
 # Står det flere slag, prøves de i rekkefølge.

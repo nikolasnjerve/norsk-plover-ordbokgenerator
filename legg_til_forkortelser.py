@@ -3,7 +3,7 @@
 Legger forkortede slag til i en generert ordbok, for ord med mer enn 4 slag.
 
 Bruk:
-    python legg_til_forkortelser.py norsk_ordbank.json ordliste.txt --beskytt vipe_main.json --uttale uttale_nb.tsv [--erstatt]
+    python legg_til_forkortelser.py norsk_ordbank.json ordliste.txt --beskytt vipe_hoved-ordbok.json --uttale uttale_nb.tsv [--erstatt]
 
 - Uten --erstatt beholdes de gamle slagene, og forkortelsene legges til ved siden av.
   Med --erstatt fjernes det gamle slaget for hvert ord som får en forkortelse.

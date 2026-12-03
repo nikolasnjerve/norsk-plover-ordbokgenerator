@@ -14,7 +14,7 @@ For hvert ord som berøres, velges det korteste ledige slaget blant
 men bare hvis det ikke gir flere slag enn ordet har nå. Slag som ville skjult et vanlig ordpar
 (O/TKE = «og det», TP/PHER = «for mer») hoppes over.
 
-    python bruk_nye_regler.py norsk_ordbank.json --vipe vipe_main.json --uttale uttale_nb.tsv -o norsk_ordbank.json
+    python bruk_nye_regler.py norsk_ordbank.json --vipe vipe_hoved-ordbok.json --uttale uttale_nb.tsv -o norsk_ordbank.json
 
 Kjør fjern_boyninger.py etterpå, så bøyningene Plover lager selv tas ut igjen.
 """
