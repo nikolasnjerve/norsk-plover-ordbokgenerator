@@ -210,9 +210,9 @@ leddene ut fra ord den kjenner. Når neste ledd begynner med vokal (ka.rak.ter),
 eller SES. *Ledelse* = HRED/SE, *ansettelse* = AN/SET/SE, *anmeldelsene* = AN/PHEL/STPHE.
 Endelsene står i `ELSE_ENDELSER` i `regler.py`.
 
-**-ere-verb skrives stamme + endelse** når trykket ligger på e-en foran r (opp.da.TE.re):
+**Ord på -ere og -ering skrives stamme + endelse** (opp.da.te.re, spil.le.re):
 *oppdatere* = OP/TKAT/RE, *parkerer* = PARBG/RER, *monteringen* = PHOTN/R-GN. Bare når det sparer
-slag, og ikke for ord som *tigere* (trykket ligger ikke der). Endelsene står i `ERE_VERB_ENDELSER`.
+slag, og hvert slag i stammen må ha vokal (*spillere* = SPEUL/RE). Endelsene står i `ERE_VERB_ENDELSER`.
 
 ## Tasterekkefølgen
 

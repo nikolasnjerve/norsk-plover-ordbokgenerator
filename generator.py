@@ -890,15 +890,16 @@ def _trykk_paa(lav, pos):
 
 
 def _ere_verb_kandidater(lav, kand):
-    """oppdatere = oppdat + RE = OP/TKAT/RE (ERE_VERB_ENDELSER), når trykket ligger på e-en."""
+    """oppdatere = oppdat + RE = OP/TKAT/RE, spillere = SPEUL/RE (ERE_VERB_ENDELSER)."""
     for endelse, streng in getattr(R, "ERE_VERB_ENDELSER", {}).items():
         if not lav.endswith(endelse):
             continue
         stamme = lav[: -len(endelse)]
-        if len(stamme) < 2 or not any(c in R.VOKALBOKSTAVER for c in stamme) or not _trykk_paa(lav, len(stamme)):
+        if len(stamme) < 2 or not any(c in R.VOKALBOKSTAVER for c in stamme):
             return kand
         hale = tuple(TR.parse(x) for x in streng.split("/"))
-        st_kand = [k for k in kandidater_for(stamme)[1] if k[1] < 1000]
+        st_kand = [k for k in kandidater_for(stamme)[1] if k[1] < 1000
+                   and all(s & TR.MIDT - {TR.STJ} for s in k[0])]  # hvert slag i stammen har vokal
         if not st_kand or None in hale:
             return kand
         slag = st_kand[0][0] + hale

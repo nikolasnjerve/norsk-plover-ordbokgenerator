@@ -292,7 +292,7 @@ BRUDD_STRAFF = 8
 # ledelse = HRED/SE, ansettelse = AN/SET/SE, bankledelser = PVAFRPB/HRED/SER
 ELSE_ENDELSER = {"elsene": "STPHE", "elsen": "SEN", "elser": "SER", "elses": "SES", "else": "SE"}
 
-# -ere-verb med trykk på e-en foran r (opp.da.TE.re): stammen + endelsen som eget slag, så e-en
-# faller bort og konsonanten blir i stammen (oppdatere = OP/TKAT/RE, parkerer = PARBG/RER)
+# Ord på -ere/-ering: stammen + endelsen som eget slag, så e-en faller bort og konsonanten blir i
+# stammen (oppdatere = OP/TKAT/RE, parkerer = PARBG/RER, spillere = SPEUL/RE). Bare når det sparer slag.
 ERE_VERB_ENDELSER = {"eringene": "R-G/TPHE", "eringer": "R-G/ER", "eringen": "R-GN", "eringa": "R-G/A",
                      "ering": "R-G", "erer": "RER", "ere": "RE"}
