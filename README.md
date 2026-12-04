@@ -225,6 +225,7 @@ får plass i **færre slag**. Da kan man gjette seg fram til slaget ut fra regle
   bare når ingenting annet går, og står i rapporten med merknaden «stort avvik fra tasterekkefølgen».
 - Et bytte som ikke sparer et slag, havner bak et like kort slag uten bytte («unødvendig bytte»).
 - Stavelsesdelingen prøver delinger nær uttalen før den gir opp (investering = EUN/VE/STE/R-G, ikke EU/TPVHE/...).
+- * som skiller ord, står alltid i siste stavelse (EFL/*N, ikke *EFL/-N), så Plovers {*} kan sette den på i ettertid.
 - Vipes egne akkorder regnes som lovlige: kn = TKPH, mj = SKPVHR, lk = -BLG og nst = -SN (kunst = KUSN).
 
 Sjekken ligger i `tasterekkefolge.py` og brukes av `generator.py`, forkortelsene i appen og
