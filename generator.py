@@ -988,7 +988,28 @@ def kandidater_for(lav):
     if ledd:
         kand = ledd + tuple((s, st + 5000, m) for s, st, m in kand)
     # Plover-regelen for tasterekkefølgen: stort avvik bakerst, nabobytte bare når det sparer et slag
-    return form, TR.ordne(lav, kand)
+    return form, TR.ordne(lav, _stjerne_sist(kand))
+
+
+_PL = None
+
+
+def _stjerne_sist(kand):
+    """* som skiller ord, står i siste stavelse, så Plovers {*} (sett * på forrige stenogram i
+    ettertid) virker: EFL/*N, ikke *EFL/-N. * som er del av en akkord (lm/lp = *PL), blir stående."""
+    global _PL
+    if _PL is None:
+        _PL = taster("PL", "H")
+    ut, sett = [], set()
+    for slag, st, m in kand:
+        tidlig = [i for i, k in enumerate(slag[:-1]) if STJERNE in k and not _PL <= k]
+        if tidlig:
+            slag = tuple((k - {STJERNE}) if i in tidlig else k for i, k in enumerate(slag[:-1])) + \
+                (slag[-1] | {STJERNE},)
+        if slag not in sett:
+            sett.add(slag)
+            ut.append((slag, st, m))
+    return tuple(ut)
 
 
 # ---------------------------------------------------------------- for appen
