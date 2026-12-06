@@ -2055,7 +2055,7 @@ alderstrygdet                       AL/TKER/STROEUGTD -> AL/TKERS/TREUG/TKA
 alderstrygdete                      ARLD/STROEUG/TKE/TE -> AL/TKERS/TROEUG/TKE/TE
 aluminiumsboks                      AL/PHEUN/SKVRUPLS/PVOBGS -> A/HRUS/PVOBGS
 aluminiumsboksen                    AL/PHEUN/SKVRUPLS/PVOBGSN -> A/HRUS/PVOBG/SEN
-aluminiumsboksene                   AL/PHEUN/SKVRUPLS/PVOBGS/TPHE -> A/HRUS/PVOBG/SE/TPHE
+aluminiumsboksene                   AL/PHEUN/SKVRUPLS/PVOBGS/TPHE -> A/HRUS/PVOBG/SE/TPH*E
 aluminiumsbokser                    AL/PHEUN/SKVRUPLS/PVORBGS -> A/HRUS/PVOBG/SER
 aluminiumsbåt                       AL/PHEUN/SKVRUPLS/PVAUT -> A/HRUS/PVAUT
 aluminiumsbåten                     AL/PHEUN/SKVRUPLS/PVAUTN -> A/HRUS/PVAU/TEN
@@ -2139,7 +2139,7 @@ alvorsstemte                        AL/VOR/STEPL/TE -> AL/VORS/STEPL/TE
 alvorstung                          AL/VOR/STUPB -> AL/VORS/TOPB
 alvorstunge                         AL/VORS/TUPB -> AL/VORS/TOPB/E
 alvorstungt                         AL/VORS/TUPBT -> AL/VORS/TOPBT
-alvorstyngede                       AL/VOR/STOEUPB/TKE -> AL/VORS/TOEUPB/E/TKE
+alvorstyngede                       AL/VOR/STOEUPB/TKE -> AL/VORS/TOEUPB/E/TK*E
 alvorstyngete                       AL/VOR/STOEUPBT -> AL/VORS/TOEUPB/E/TE
 ammunisjonsfabrikken                A/PHU/TPHEURB/ON/STPA/PVREUBGN -> APL/TPHEU/SHOSN/TPA/PVREUBGN
 ammunisjonsfabrikkene               APL/TPHEU/SON/TPAB/REUBG/TPHE -> APL/TPHEU/SHOSN/TPA/PVREUBG/TPHE
@@ -4226,7 +4226,7 @@ befruktningsevne                    PVE/TPRUBGT/TPHEUFPBS/TPHE -> PVE/TPRUBGT/TP
 befruktningsevnen                   PVE/TPRUBGT/TPHEUFPBS/TPHEN -> PVE/TPRUBGT/TPH-GS/EF/TPHEN
 befruktningsevnene                  PVE/TPRUBGT/TPHEUFPBSN/TPHE -> PVE/TPRUBGT/TPH-GS/EFN/TPHE
 befruktningsevner                   PVE/TPRUBGT/TPH-G/SEFRN -> PVE/TPRUBGT/TPH-GS/EF/TPHER
-befruktningshindrende               PVE/TPRUBGT/TPH-GS/HEURDN/TPHE -> PVE/TPRUBGT/TPH-GS/HEUN/TKRE/TPHE
+befruktningshindrende               PVE/TPRUBGT/TPH-GS/HEURDN/TPHE -> PVE/TPRUBGT/TPH-GS/HEUN/TKRE/TPH*E
 befruktningsmetoden                 PVE/TPRUBGT/TPHEUPBS/TPHODN -> PVE/TPRUBGT/TPH-GS/PHE/TO/TKEN
 befruktningsmetodene                PVE/TPRUBGT/TPHEUPBS/TPHOD/TPHE -> PVE/TPRUBGT/TPH-GS/PHE/TOD/TPHE
 befruktningsmetoder                 PVE/TPRUBGT/TPHEUPBS/TPHORD -> PVE/TPRUBGT/TPH-GS/PHE/TO/TKER
@@ -4412,7 +4412,7 @@ behovsprøv                          PVE/HOF/SPROUF -> PVE/HOFS/PROUF
 behovsprøvd                         PVE/HOF/SPROUFD -> PVE/HOFS/PROUFD
 behovsprøvde                        PVE/HOF/SPROUF/TKE -> PVE/HOFS/PROEUFD
 behovsprøve                         PVE/HOF/SPROU/VE -> PVE/HOFS/PROEUF
-behovsprøvende                      PVE/HOF/SPROUFN/TKE -> PVE/HOFS/PROU/VE/TPHE
+behovsprøvende                      PVE/HOF/SPROUFN/TKE -> PVE/HOFS/PROU/VE/TPH*E
 behovsprøver                        PVE/HOF/SPROUFR -> PVE/HOFS/PROU/VER
 behovsprøves                        PVE/HOF/SPROUFS -> PVE/HOFS/PROU/VES
 behovsprøving                       PVE/HOF/SPROUFG -> PVE/HOFS/PROUFG
@@ -5540,7 +5540,7 @@ bjørnebinna                         PVHOURN/PVEU/TPHA -> PVHOUR/TPHE/PVEU/TPHA*
 bjørnebinne                         PVHOURN/PVEU/TPHE -> PVHOUR/TPHE/PVEU/TPHE/-N
 bjørnebinnen                        PVHOURN/PVEU/TPHEN -> PVHOUR/TPHE/PVEU/TPHEN
 bjørnebinnene                       PVHOURN/PVEU/TPHE/TPHE -> PVHOUR/TPHE/PVEU/TPHE/TPHE
-bjørnebinner                        PVHOURN/PVEU/TPHER -> PVHOUR/TPHE/PVEUN/-R
+bjørnebinner                        PVHOURN/PVEU/TPHER -> PVHOUR/TPHE/PVEUN/*R
 bjørnebær                           PVHOUR/TPHE/PVAER -> PVHOUR/TPHE/PVA*ER
 bjørnebæra                          PVHOURN/PVAE/RA -> PVHOUR/TPHE/PVAE/RA
 bjørnebærene                        PVHOUR/TPHE/PVAER/TPHE -> PVHOUR/TPHE/PVAE/RE/TPHE
@@ -5578,11 +5578,11 @@ bjørnekreftene                      PVHOURN/KREF/TE/TPHE -> PVHOUR/TPHE/KREF/TE
 bjørnekrefter                       PVHOURN/KREF/TER -> PVHOUR/TPHE/KREF/TER
 bjørnelabb                          PVHOUR/TPHE/HRAB -> PVHOUR/TPHE/HRA*B
 bjørnelabben                        PVHOUR/TPHE/HRABN -> PVHOUR/TPHE/HRABN
-bjørnelabbene                       PVHOUR/TPHE/HRAB/TPHE -> PVHOUR/TPHE/HRAB/TPHE
-bjørnelabber                        PVHOUR/TPHE/HRARB -> PVHOUR/TPHE/HRAB/-R
+bjørnelabbene                       PVHOUR/TPHE/HRAB/TPHE -> PVHOUR/TPHE/HRAB/TPH*E
+bjørnelabber                        PVHOUR/TPHE/HRARB -> PVHOUR/TPHE/HRAB/*R
 bjørneskinna                        PVHOURN/SKEU/TPHA -> PVHOUR/TPHE/SKEU/TPHA
 bjørneskinnene                      PVOURN/SHEUN/TPHE -> PVHOUR/TPHE/SKEU/TPHE/TPHE
-bjørneskinnet                       PVOURN/SHEUN/-T -> PVHOUR/TPHE/SKEU/TPHE
+bjørneskinnet                       PVOURN/SHEUN/-T -> PVHOUR/TPHE/SKEU/TPH*E
 bjørneskinnslua                     PVHOURN/SKEUN/SHRU/A -> PVOURN/SHEUSN/HRU/A
 bjørneskinnslue                     PVHOURN/SKEUN/SHRU/E -> PVOURN/SHEUSN/HRU
 bjørneskinnsluen                    PVHOURN/SKEUN/SHRU/EN -> PVOURN/SHEUSN/HRU/EN
@@ -5718,7 +5718,7 @@ bomullsstoffet                      PVO/PHULS/TOFT -> PVOPL/ULS/STOFT
 bomullstråd                         PVO/PHUL/STRAUD -> PVOPL/ULS/TRAUD
 bomullstråden                       PVO/PHUL/STRAUDN -> PVOPL/ULS/TRAUN
 bomullstrådene                      PVO/PHUL/STRAUD/TPHE -> PVOPL/ULS/TRAU/TKE/TPHE
-bomullstråder                       PVO/PHUL/STRAURD -> PVOPL/ULS/TRAU/-R
+bomullstråder                       PVO/PHUL/STRAURD -> PVOPL/ULS/TRAU/*R
 bomullstrøya                        PVO/PHUL/STROEU/A -> PVOPL/ULS/TROEU/A
 bomullstrøye                        PVO/PHUL/STROEU -> PVOPL/ULS/TROEU/E
 bomullstrøyen                       PVO/PHUL/STROEU/EN -> PVOPL/ULS/TROEU/EN
@@ -6477,7 +6477,7 @@ deltidsansatt                       TKELTD/SAN/SAT -> TKEL/TEUSD/AN/ST
 deltidsansatte                      TKELTD/SAN/SA/TE -> TKEL/TEUSD/AN/STE
 deltidsarbeid                       TKELTD/SAR/PVAEUD -> TKEL/TEUSD/ARB
 deltidsarbeida                      TKELTD/SAR/PVAEU/TKA -> TKEL/TEUSD/AR/PVAEU/TKA
-deltidsarbeidende                   TKERLTSD/PVAEU/TKE/TPHE -> TKEL/TEUSD/AR/PVAEUD/TPHE
+deltidsarbeidende                   TKERLTSD/PVAEU/TKE/TPHE -> TKEL/TEUSD/AR/PVAEUD/TPH*E
 deltidsarbeidene                    TKELT/STKAR/PVAEU/TKE/TPHE -> TKEL/TEUSD/ARB/TPHE
 deltidsarbeider                     TKEL/TEUD/SAR/PVAEURD -> TKEL/TEUSD/AR/PVAEU/TKER
 deltidsarbeidere                    TKEL/TEUD/SAR/PVAEUD/RE -> TKEL/TEUSD/ARB/RE
@@ -8432,7 +8432,7 @@ ertesuppa                           ERT/SU/PA -> ER/T*E/SU/PA
 ertesuppe                           ERT/SU/PE -> ER/T*E/SEUP
 ertesuppen                          ERT/SU/PEN -> ER/T*E/SUPN
 ertesuppene                         ERT/SU/PE/TPHE -> ER/T*E/SU/PE/TPH*E
-ertesupper                          ERT/SU/PER -> ER/T*E/SUP/-R
+ertesupper                          ERT/SU/PER -> ER/T*E/SUP/*R
 ervervsevna                         ER/VEFRB/SEFN -> ER/VEFRBS/EF/TPHA
 ervervsevne                         ER/VEFRB/SEF/TPHE -> ER/VEFRBS/EF/TPHE
 ervervsevnen                        ER/VEFRB/SEF/TPHEN -> ER/VEFRBS/EF/TPHEN
@@ -8569,7 +8569,7 @@ ettermiddagsflyene                  E/TER/PHEU/TKAG/STPHROEU/TPHE -> ERT/PHEUSD/
 ettermiddagsflyet                   E/TER/PHEU/TKAG/STPHROEUT -> ERT/PHEUSD/TKPVHR/E
 ettermiddagskaffe                   E/TERPL/TKAG/SKA/TPE -> ERT/PHEUSD/KAEF
 ettermiddagskaffen                  E/TER/PHEU/TKAG/SKAFN -> ERT/PHEUSD/KAFN
-ettermiddagskaffene                 E/TPHREU/TKAG/SKA/TPE/TPHE -> ERT/PHEUSD/KA/TPE/TPHE
+ettermiddagskaffene                 E/TPHREU/TKAG/SKA/TPE/TPHE -> ERT/PHEUSD/KA/TPE/TPH*E
 ettermiddagskaffer                  E/TER/PHEU/TKAG/SKAFR -> ERT/PHEUSD/KA/TPER
 ettermiddagsmøta                    E/TER/PHEU/TKAG/SPHOU/TA -> ERT/PHEUSD/PHOU/TA
 ettermiddagsmøte                    TR*/PHEU/TKAG/SPHOUT -> ERT/PHEUSD/PHOEUT
@@ -9548,10 +9548,10 @@ fiskesalget                         TPEU/SKE/SALGT -> TPEU/SKE/SAL/TKPVE
 fiskeskinn                          TPEU/SKE/SKEUN -> TPEU/SKE/SHEUN
 fiskeskinna                         TPEUBGS/SKEU/TPHA -> TPEU/SKE/SKEU/TPHA
 fiskeskinnene                       TPEU/SKE/SKEUN/TPHE -> TPEU/SKE/SKEU/TPHE/TPHE
-fiskeskinnet                        TPEU/SKE/SKEUTN -> TPEU/SKE/SKEU/TPHE
+fiskeskinnet                        TPEU/SKE/SKEUTN -> TPEU/SKE/SKEU/TPH*E
 fiskeskjell                         TPEU/SKE/SHEL -> TPEU/SKE/SH*EL
 fiskeskjella                        TPEUBGS/SHE/HRA -> TPEU/SKE/SHEL/A
-fiskeskjellen                       TPEU/SKE/SHELN -> TPEU/SKE/SHEL/-N
+fiskeskjellen                       TPEU/SKE/SHELN -> TPEU/SKE/SHEL/*N
 fiskeskjellene                      TPEU/SKE/SHEL/TPHE -> TPEU/SKE/SHE/HRE/TPH*E
 fiskeskjellet                       TPEU/SKE/SHELT -> TPEU/SKE/SHEL/-T
 fiskeslag                           TPEU/SKE/SHRAG -> TPEU/SKE/SHRAG
@@ -9588,7 +9588,7 @@ fiskesuppa                          TPEUBGS/SU/PA -> TPEU/SKE/SU/PA
 fiskesuppe                          TPEUBGS/SU/PE -> TPEU/SKE/SEUP
 fiskesuppen                         TPEUBGS/SU/PEN -> TPEU/SKE/SUPN
 fiskesuppene                        TPEUBGS/SU/PE/TPHE -> TPEU/SKE/SU/PE/TPH*E
-fiskesupper                         TPEUBGS/SU/PER -> TPEU/SKE/SUP/-R
+fiskesupper                         TPEUBGS/SU/PER -> TPEU/SKE/SUP/*R
 fiskesykdom                         TPEUBGS/SOEUBG/TKOPL -> TPEU/SKE/SOEUBG/TKOPL
 fiskesykdommen                      TPEUBGS/SOEUBG/TKO/PHEN -> TPEU/SKE/SOEUBG/TKOPL/-N
 fiskesykdommene                     TPEUBGS/SOEUBG/TKO/PHE/TPHE -> TPEU/SKE/SOEUBG/TKO/PHEN
@@ -10526,7 +10526,7 @@ forhåndslagr                        TP/HAUN/STKHRARG -> TPOR/HAUSN/HRARG
 forhåndslagra                       TP/HAUN/STKHRA/TKPVRA -> TPOR/HAUSN/HRA/TKPVRA
 forhåndslagre                       TPOR/HAUN/SHRARG -> TPOR/HAUSN/HRAG/RE
 forhåndslagrede                     TPO/HRAUN/STKHRARG/TKE -> TPOR/HAUSN/HRA/TKPVRE/TKE
-forhåndslagrende                    TP/HAUN/STKHRARG/TPH*E -> TPOR/HAUSN/HRARG/TPHE
+forhåndslagrende                    TP/HAUN/STKHRARG/TPH*E -> TPOR/HAUSN/HRARG/TPH*E
 forhåndslagrene                     TP/HAUN/SHRARG/TPHE -> TPOR/HAUSN/HRA/TKPVRE/TPHE
 forhåndslagrer                      TP/HAUN/STKHRA/TKPVRER -> TPOR/HAUSN/HRA/TKPVRER
 forhåndslagres                      TP/HAUN/STKHRARGS -> TPOR/HAUSN/HRA/TKPVRES
@@ -10617,7 +10617,7 @@ forhåndssolgte                      TP/HAUN/SOLG/TE -> TPOR/HAUSN/SOL/TE
 forhåndsstem                        TP/HAUN/STEPL -> TPOR/HAUSN/STEPL
 forhåndsstemme                      TPOR/HAUN/STPHE -> TPOR/HAUSN/STE/PHE
 forhåndsstemmen                     TP/HAUN/STEPLN -> TPOR/HAUSN/STEPL/-N
-forhåndsstemmende                   TP/HAUN/STEPL/TPHE -> TPOR/HAUSN/STE/PHE/TPHE
+forhåndsstemmende                   TP/HAUN/STEPL/TPHE -> TPOR/HAUSN/STE/PHE/TPH*E
 forhåndsstemmene                    TPOR/HAUPLTSN/TPHE -> TPOR/HAUSN/STEPL/TPHE
 forhåndsstemmer                     TP/HAUN/STERPL -> TPOR/HAUSN/STERPL
 forhåndsstemmes                     TP/HAUN/STEPLS -> TPOR/HAUSN/STE/PHES
@@ -10908,7 +10908,7 @@ formiddagsforestillingene           TP/PHEU/TKAGS/TPE/STEULG/TPHE -> TPOR/PHEUD/
 formiddagsforestillinger            TP/PHEU/TKAGS/TPE/STEURLG -> TPOR/PHEUD/AGS/TPOR/STEUL/-G/-R
 formiddagskaffe                     TPO/PHREU/TKAG/SKAF -> TPOR/PHEUD/AGS/KAEF
 formiddagskaffen                    TP/PHEU/TKAG/SKAFN -> TPOR/PHEUD/AGS/KAFN
-formiddagskaffene                   TP/PHEU/TKAG/SKAF/TPHE -> TPOR/PHEUD/AGS/KA/TPE/TPHE
+formiddagskaffene                   TP/PHEU/TKAG/SKAF/TPHE -> TPOR/PHEUD/AGS/KA/TPE/TPH*E
 formiddagskaffer                    TP/PHEU/TKAG/SKAFR -> TPOR/PHEUD/AGS/KA/TPER
 formiddagslur                       TP/PHEU/TKAG/SHRUR -> TPOR/PHEUD/AGS/HRUR
 formiddagsluren                     TP/PHEU/TKAG/SHRURN -> TPOR/PHEUD/AGS/HRU/REN
@@ -11502,7 +11502,7 @@ forslagsretter                      TP/SHRAG/SRERT -> TPOR/SHRAGS/RET/ER
 forslagsstiller                     TP/SHRAGS/STEURL -> TPOR/SHRAGS/STEUL/HRER
 forslagsstillere                    TP/SHRAG/STEUL/RE -> TPOR/SHRAGS/STEUL/RE
 forslagsstilleren                   TP/SHRAGS/STEURLN -> TPOR/SHRAGS/STEU/HRERN
-forslagsstillerne                   TP/SHRAG/STEU/HRERN -> TPOR/SHRAGS/STEU/HRER/TPHE
+forslagsstillerne                   TP/SHRAG/STEU/HRERN -> TPOR/SHRAGS/STEU/HRER/TPH*E
 forsoningsdag                       TPOR/SO/TPH-GS/TKAG -> TP/SO/TPH-GS/TKAG
 forsoningsdagen                     TPOR/SO/TPH-GS/TKAGN -> TP/SO/TPH-GS/TKAG/EN
 forsoningsdagene                    TPOR/SO/TPH-GS/TKAG/TPHE -> TP/SO/TPH-GS/TKAG/TPHE
@@ -11756,7 +11756,7 @@ forsvarsmuren                       TP/SVAR/SPHURN -> TPOR/SVARS/PHU/REN
 forsvarsmurene                      TP/SVARS/PHUR/TPHE -> TPOR/SVARS/PHU/RE/TPHE
 forsvarsmurer                       TP/SVAR/SPHU/RER -> TPOR/SVARS/PHU/RER
 forsvarsmuse                        TPOR/SVAR/SPHUS -> TPOR/SVARS/PHU/SE
-forsvarsmusea                       TPOR/SVAR/SPHUS/A -> TPOR/SVARS/PHU/SE/A
+forsvarsmusea                       TPOR/SVAR/SPHUS/A -> TPOR/SVARS/PHU/SE/A*
 forsvarsmuseene                     TP/SVAR/SPHUS/E/TPHE -> TPOR/SVARS/PHUS/E/TPHE
 forsvarsmuseer                      TP/SVAR/SPHU/SER -> TPOR/SVARS/PHU/SE/ER
 forsvarsmuseet                      TPOR/SVAR/SPHU/SET -> TPOR/SVARS/PHU/SET
@@ -13355,7 +13355,7 @@ friluftsmuligheten                  TPREU/HRUFT/SPHU/HREU/TKPVHETN -> TPREU/HRUF
 friluftsmulighetene                 TPREU/HRUFT/SPHU/HREU/TKPVHET/TPHE -> TPREU/HRUFTS/PHUL/HET/TPHE
 friluftsmuligheter                  TPREU/HRUFT/SPHU/HREU/TKPVHERT -> TPREU/HRUFTS/PHU/HREU/HET/-R
 friluftsmuse                        TPREU/HRUFT/SPHUS -> TPREU/HRUFTS/PHU/SE
-friluftsmusea                       TPREU/HRUFT/SPHUS/A -> TPREU/HRUFTS/PHU/SE/A
+friluftsmusea                       TPREU/HRUFT/SPHUS/A -> TPREU/HRUFTS/PHU/SE/A*
 friluftsmuseene                     TPREU/HRUFT/SPHU/SE/TPHE -> TPREU/HRUFTS/PHUS/E/TPHE
 friluftsmuseer                      TPREU/HRUFT/SPHU/SER -> TPREU/HRUFTS/PHU/SE/ER
 friluftsmuseet                      TPREU/HRUFT/SPHU/SET -> TPREU/HRUFTS/PHU/SET
@@ -13723,7 +13723,7 @@ fuglekvitre                         TPU/TKPVHRE/KVEU/TRE -> TPU/TKPVHRE/KVEU/TRE
 fuglekvitrene                       TPU/TKPVHRE/KVEURT/TPHE -> TPU/TKPVHRE/KVEURT/TPHE
 fuglekvitret                        TPU/TKPVHRE/KVEU/TRET -> TPU/TKPVHRE/KVEU/TRET
 fuglekvitter                        TPUL/KVEU/TER -> TPU/TKPVHRE/KVEU/TER
-fuglekvitteret                      TPU/HRE/KVEU/TERT -> TPU/TKPVHRE/KVEUT/RE
+fuglekvitteret                      TPU/HRE/KVEU/TERT -> TPU/TKPVHRE/KVEUT/R*E
 fugleleik                           TPU/TKPVHRE/HRAEUBG -> TPU/TKPVHRE/HRAEUBG
 fugleleiken                         TPU/TKPVHRE/HRAEUBGN -> TPU/TKPVHRE/HRAEU/KEN
 fugleleikene                        TPU/TKPVHRE/HRAEUBG/TPHE -> TPU/TKPVHRE/HRAEU/KE/TPHE
@@ -13774,7 +13774,7 @@ fuglesanger                         TPUL/SAPB/-R -> TPU/TKPVHRE/SAPB/ER
 fugleskitt                          TPU/TKPVHRE/SKEUT -> TPU/TKPVHRE/SK*EUT
 fugleskitten                        TPU/TKPVHRE/SKEUTN -> TPU/TKPVHRE/SKEUT/-N
 fugleskittene                       TPU/TKPVHRE/SKEUT/TPHE -> TPU/TKPVHRE/SKEU/TE/TPH*E
-fugleskitter                        TPU/TKPVHRE/SKEURT -> TPU/TKPVHRE/SKEUT/-R
+fugleskitter                        TPU/TKPVHRE/SKEURT -> TPU/TKPVHRE/SKEUT/*R
 fugleskremsel                       TPUL/SKREPL/SEL -> TPU/TKPVHRE/SKREPL/SEL
 fugleskremselet                     TPU/HRE/SKREPL/SELT -> TPU/TKPVHRE/SKREPL/SE/HRE
 fugleskremsla                       TPUL/SKREPL/SHRA -> TPU/TKPVHRE/SKREPL/SHRA
@@ -14133,7 +14133,7 @@ fyllesyke                           TPOEUL/SOEU/KE -> TPOEU/HRE/SOEU/KE
 fyllesykt                           TPOEU/HRE/SOEUBGT -> TPOEU/HRE/SOEUBGT
 fyllingsdam                         TP-PBLG/HR-GS/TKAPL -> TPOEULGS/TKAPL
 fyllingsdammen                      TP-PBLG/HR-GS/TKAPLN -> TPOEULGS/TKA/PHEN
-fyllingsdammene                     TP-PBLG/HR-GS/TKAPL/TPHE -> TPOEULGS/TKA/PHE/TPHE
+fyllingsdammene                     TP-PBLG/HR-GS/TKAPL/TPHE -> TPOEULGS/TKA/PHE/TPH*E
 fyllingsdammer                      TP-PBLG/HR-GS/TKARPL -> TPOEULGS/TKARPL
 fyllingsdør                         TP-PBLG/HR-GS/TKOUR -> TPOEULGS/TKOUR
 fyllingsdøra                        TP-PBLG/HR-GS/TKOUR/A -> TPOEULGS/TKOUR/A
@@ -14531,7 +14531,7 @@ geiteramser                         TKPVAEU/TE/RARPLS -> TKPVAEU/T*E/RAPL/SER
 geiteskinn                          TKPVAEU/TE/SKEUN -> TKPVAEU/T*E/SHEUN
 geiteskinna                         TKPVAEUT/SKEU/TPHA -> TKPVAEU/T*E/SKEU/TPHA
 geiteskinnene                       TKPVAEU/TE/SKEUN/TPHE -> TKPVAEU/T*E/SKEU/TPHE/TPHE
-geiteskinnet                        TKPVAEU/TE/SKEUTN -> TKPVAEU/T*E/SKEU/TPHE
+geiteskinnet                        TKPVAEU/TE/SKEUTN -> TKPVAEU/T*E/SKEU/TPH*E
 generalsuniform                     TKPVEN/RAL/SU/TPHEU/TPORPL -> TKPVEN/RALS/U/TPHEU/TPORPL
 generalsuniforma                    TKPVE/TPHRAL/SU/TPHEU/TPOR/PHA -> TKPVEN/RALS/UN/TPOR/PHA
 generalsuniformen                   TKPVE/TPHE/RAL/SU/TPHEU/TPORPLN -> TKPVEN/RALS/U/TPHEU/TPORPLN
@@ -16145,7 +16145,7 @@ handelsministere                    HALDN/SPHEU/TPHEUTS/RE -> HAN/TKELS/PHEU/TPH
 handelsministeren                   HAN/TKEL/SPHEU/TPHEU/STERN -> HAN/TKELS/PHEU/TPHEU/STERN
 handelsministrene                   HALDN/SPHEU/TPHEURTS/TPHE -> HAN/TKELS/PHEU/TPHEU/STREN
 handelsministrer                    HALDN/SPHEU/TPHEU/STRER -> HAN/TKELS/PHEU/TPHEU/STRER
-handelsmusea                        HAN/TKEL/SPHUS/A -> HAN/TKELS/PHU/SE/A
+handelsmusea                        HAN/TKEL/SPHUS/A -> HAN/TKELS/PHU/SE/A*
 handelsmuseene                      HAN/TKEL/SPHU/SE/TPHE -> HAN/TKELS/PHUS/E/TPHE
 handelsmuseer                       HAN/TKEL/SPHU/SER -> HAN/TKELS/PHU/SE/ER
 handelsmuseet                       HAN/TKEL/SPHU/SET -> HAN/TKELS/PHU/SET
@@ -16658,7 +16658,7 @@ heltidsansatt                       HELTD/SAN/SAT -> HEL/TEUSD/AN/ST
 heltidsansatte                      HELTD/SAN/SA/TE -> HEL/TEUSD/AN/STE
 heltidsarbeid                       HELTD/SAR/PVAEUD -> HEL/TEUSD/ARB
 heltidsarbeida                      HEL/TEUD/SAR/PVAEU/TKA -> HEL/TEUSD/AR/PVAEU/TKA
-heltidsarbeidende                   HERLTSD/PVAEU/TKE/TPHE -> HEL/TEUSD/AR/PVAEUD/TPHE
+heltidsarbeidende                   HERLTSD/PVAEU/TKE/TPHE -> HEL/TEUSD/AR/PVAEUD/TPH*E
 heltidsarbeidene                    HE/THREU/STKA/PVRAEUD/TPHE -> HEL/TEUSD/ARB/TPHE
 heltidsarbeider                     HEL/TEUD/SAR/PVAEURD -> HEL/TEUSD/AR/PVAEU/TKER
 heltidsarbeidere                    HEL/TEUD/SAR/PVAEUD/RE -> HEL/TEUSD/ARB/RE
@@ -17586,7 +17586,7 @@ hørselsproblemet                    HOUR/SEL/SPRO/PVHREPLT -> HOURS/-LS/PR-BLT
 hørselsskadd                        HOUR/SEL/SKAD -> HOURS/-LS/SKAD
 hørselsskadde                       HOUR/SEL/SKA/TKE -> HOURS/-LS/SKAD/TKE
 hørselsskade                        HOUR/SELS/SKAD -> HOURS/-LS/SKA/TKE
-hørselsskadede                      HOUR/SEL/SKAD/TKE -> HOURS/-LS/SKA/TKE/TKE
+hørselsskadede                      HOUR/SEL/SKAD/TKE -> HOURS/-LS/SKA/TKE/TK*E
 hørselsskaden                       HOUR/SEL/SKADN -> HOURS/-LS/SKADN
 hørselsskadene                      HOUR/SEL/SKAD/TPHE -> HOURS/-LS/SKAD/TPHE
 hørselsskader                       HOUR/SEL/SKARD -> HOURS/-LS/SKARD
@@ -18001,7 +18001,7 @@ idrettsministerne                   EU/TKRET/SPHEU/TPHEU/STER/TPHE -> EU/TKRETS/
 idrettsministre                     EU/TKRET/SPHEU/TPHEU/STRE -> EU/TKRETS/PHEU/TPHEU/STRE
 idrettsministrene                   EU/TKRET/SPHEU/TPHEURTS/TPHE -> EU/TKRETS/PHEU/TPHEU/STREN
 idrettsministrer                    EU/TKRET/SPHEU/TPHEU/STRER -> EU/TKRETS/PHEU/TPHEU/STRER
-idrettsmusea                        EU/TKRET/SPHUS/A -> EU/TKRETS/PHU/SE/A
+idrettsmusea                        EU/TKRET/SPHUS/A -> EU/TKRETS/PHU/SE/A*
 idrettsmuseene                      EU/TKRET/SPHU/SE/TPHE -> EU/TKRETS/PHUS/E/TPHE
 idrettsmuseer                       EU/TKRET/SPHU/SER -> EU/TKRETS/PHU/SE/ER
 idrettsmuseet                       EU/TKRET/SPHU/SET -> EU/TKRETS/PHU/SET
@@ -19733,7 +19733,7 @@ isolasjonsmaterialer                EU/SOL/SHON/SPHA/TE/REU/ARL -> EU/SO/HRA/SHO
 isolasjonsmaterialet                EU/SO/HRA/SHON/SPHA/TE/REU/ALT -> EU/SO/HRA/SHOSN/PHA/TREU/A/HRE
 isolasjonsmatta                     EUS/HRA/SHON/SPHA/TA -> EU/SO/HRA/SHOSN/PHAT/A
 isolasjonsmatte                     EUS/HRA/SHON/SPHA/TE -> EU/SO/HRA/SHOSN/PHAET
-isolasjonsmatten                    EU/SO/HRARB/ON/SPHATN -> EU/SO/HRA/SHOSN/PHAT/-N
+isolasjonsmatten                    EU/SO/HRARB/ON/SPHATN -> EU/SO/HRA/SHOSN/PHAT/*N
 isolasjonsmattene                   EU/SO/HRARB/ON/SPHATN/E -> EU/SO/HRA/SHOSN/PHAT/TPH*E
 isolasjonsmatter                    EU/SO/HRARB/ON/SPHART -> EU/SO/HRA/SHOSN/PHART
 isolasjonsplata                     EUS/HRA/SHON/SPHRA/TA -> EU/SO/HRA/SHOSN/PHRA/TA
@@ -20248,7 +20248,7 @@ kjærlighetsgudinnene                KHAERL/HETS/TKPVU/TKEUN/TPHE -> KHAER/HREU/
 kjærlighetsgudinner                 KHAERL/HETS/TKPVU/TKEURN -> KHAER/HREU/HETS/TKPVU/TKEU/TPHER
 kjærlighetshat                      KHAERL/HETS/HAT -> KHAER/HREU/HETS/HA*T
 kjærlighetshata                     KHAER/HREU/TKPVHET/SHA/TA -> KHAER/HREU/HETS/HA/TA
-kjærlighetshatene                   KHAER/HREU/HETS/HAT/TPHE -> KHAER/HREU/HETS/HAT/TPHE
+kjærlighetshatene                   KHAER/HREU/HETS/HAT/TPHE -> KHAER/HREU/HETS/HAT/TPH*E
 kjærlighetshatet                    KHAER/HREU/TKPVHET/SHAT -> KHAER/HREU/HETS/HA/TET
 kjærlighetslengslene                KHAER/HREU/TKPVHE/STHREPBLSN -> KHAER/HREU/HETS/HREPB/SHRE/TPHE
 kjærlighetslengsler                 KHAER/HREU/TKPVHET/SHRERPBLS -> KHAER/HREU/HETS/HREPB/SHRER
@@ -20619,7 +20619,7 @@ koblingsanleggene                   KOB/HR-GS/AN/HREG/TPHE -> KOB/HR-GS/TPHREG/T
 koblingsanlegget                    KOB/HR-GS/AN/HREGT -> KOB/HR-GS/AN/HREG/ET
 koblingsboks                        KO/PVHR-GS/PVOBGS -> KOB/HR-GS/PVOBGS
 koblingsboksen                      KOB/HR-GS/PVOBGSN -> KOB/HR-GS/PVOBG/SEN
-koblingsboksene                     KOB/HR-GS/PVOBGSN/E -> KOB/HR-GS/PVOBG/SE/TPHE
+koblingsboksene                     KOB/HR-GS/PVOBGSN/E -> KOB/HR-GS/PVOBG/SE/TPH*E
 koblingsbokser                      KOB/HR-GS/PVORBGS -> KOB/HR-GS/PVOBG/SER
 koblingspunkt                       KO/PVHR-GS/PUFRPBT -> KOB/HR-GS/POPBT
 koblingspunkta                      KO/PVHR-GS/PUFRPB/TA -> KOB/HR-GS/PUFRPB/TA
@@ -20655,7 +20655,7 @@ kollisjonssikre                     KO/HREU/SHON/SEU/KRE -> KOL/SHOSN/SEU/KRE
 kollisjonsskadd                     KO/HREU/SHON/SKAD -> KOL/SHOSN/SKAD
 kollisjonsskadde                    KO/HREU/SHON/SKA/TKE -> KOL/SHOSN/SKAD/TKE
 kollisjonsskade                     KO/HREU/SHON/SKA/TK*E -> KOL/SHOSN/SKA/TKE
-kollisjonsskadede                   KO/HREU/SHON/SKAD/TKE -> KOL/SHOSN/SKA/TKE/TKE
+kollisjonsskadede                   KO/HREU/SHON/SKAD/TKE -> KOL/SHOSN/SKA/TKE/TK*E
 kollisjonsskaden                    KO/HREURB/ON/SKADN -> KOL/SHOSN/SKADN
 kollisjonsskadene                   KO/HREU/SHON/SKADN -> KOL/SHOSN/SKAD/TPHE
 kollisjonsskader                    KO/HREURB/ON/SKARD -> KOL/SHOSN/SKARD
@@ -21819,7 +21819,7 @@ kroppsskann                         KROP/SKAN -> KROPS/SKA*N
 kroppsskanna                        KROP/SKA/TPHA -> KROPS/SKA/TPHA
 kroppsskanne                        KROP/SKA/TPHE -> KROPS/SKA/TPH*E
 kroppsskannede                      KROP/SKAN/TKE -> KROPS/SKA/TPHE/TKE
-kroppsskannende                     KROP/SKA/TPHEN/TKE -> KROPS/SKAN/TPHE
+kroppsskannende                     KROP/SKA/TPHEN/TKE -> KROPS/SKAN/TPH*E
 kroppsskanner                       KROP/SKA/TPHER -> KROPS/SKA/TPHER
 kroppsskannere                      KROP/SKAN/RE -> KROPS/SKAN/RE
 kroppsskanneren                     KROP/SKA/TPHERN -> KROPS/SKA/TPHERN
@@ -22202,7 +22202,7 @@ langtidspleiene                     HRAPB/TEUD/SPHRAEU/TPHE -> HRAPB/TEUSD/PHRAE
 langtidspleier                      HRAPB/TEUD/SPHRAEUR -> HRAPB/TEUSD/PHRAEUR
 langtidsskadd                       HRAPB/TEUD/SKAD -> HRAPB/TEUSD/SKAD
 langtidsskadde                      HRAPBTD/SKA/TKE -> HRAPB/TEUSD/SKAD/TKE
-langtidsskadede                     HRAPB/TEUD/SKAD/TKE -> HRAPB/TEUSD/SKA/TKE/TKE
+langtidsskadede                     HRAPB/TEUD/SKAD/TKE -> HRAPB/TEUSD/SKA/TKE/TK*E
 langtidsskadet                      HRAPBTD/SKAD -> HRAPB/TEUSD/SKA/TKET
 langtidsskadete                     HRAPB/TEUD/SKAD/TE -> HRAPB/TEUSD/SKA/TKE/TE
 langtidssyk                         HRAPB/TEUD/SOEUBG -> HRAPB/TEUSD/SOEUBG
@@ -23097,7 +23097,7 @@ maksimumstemperaturene              PHA/SKEU/PHUPL/STEPL/PE/RA/TUR/TPHE -> PHABG
 maksimumstemperaturer               PHA/SKPHU/STPHEPL/PE/RA/TU/RER -> PHABG/SEU/PHUPLS/T*EPL/RA/TUR/-R
 malingsboks                         PHA/HR-GS/PVOBGS -> PHA/HREUPBS/PVOBGS
 malingsboksen                       PHA/HR-G/SPVOBGSN -> PHA/HREUPBS/PVOBG/SEN
-malingsboksene                      PHA/HR-G/SPVOBGSN/E -> PHA/HREUPBS/PVOBG/SE/TPHE
+malingsboksene                      PHA/HR-G/SPVOBGSN/E -> PHA/HREUPBS/PVOBG/SE/TPH*E
 malingsbokser                       PHA/HR-G/SPVORBGS -> PHA/HREUPBS/PVOBG/SER
 malingsflekk                        PHA/HR-GS/TPHREBG -> PHA/HREUPBS/TPHREBG
 malingsflekken                      PHA/HR-G/STPHREBGN -> PHA/HREUPBS/TPHRE/KEN
@@ -26060,7 +26060,7 @@ omgangskretsene                     OPL/TKPVAPB/SKRET/SEN -> OPL/TKPVAPBS/KRET/S
 omgangskretser                      OPL/TKPVAPB/SKRERTS -> OPL/TKPVAPBS/KRET/SER
 omgangssjuke                        OPL/TKPVAPBS/SHUBG -> OPL/TKPVAPBS/SHU/KE
 omgangssjuken                       OPL/TKPVAPBS/SHUBGN -> OPL/TKPVAPBS/SHUBGN
-omgangssjukene                      OPL/TKPVAPBS/SHUBG/TPHE -> OPL/TKPVAPBS/SHUBG/TPHE
+omgangssjukene                      OPL/TKPVAPBS/SHUBG/TPHE -> OPL/TKPVAPBS/SHUBG/TPH*E
 omgangssjuker                       OPL/TKPVAPB/SHURBG -> OPL/TKPVAPBS/SHURBG
 omgangsskole                        OPL/TKPVAPBS/SKOL -> OPL/TKPVAPBS/SKOEL
 omgangsskolen                       OPL/TKPVAPBS/SKOLN -> OPL/TKPVAPBS/SKOLN
@@ -26489,7 +26489,7 @@ opiumsvalmuene                      O/PUPL/SVAL/PHU/E/TPHE -> O/PEU/UPLS/VAL/PHU
 opiumsvalmuer                       OP/UPL/SVAL/PHU/ER -> O/PEU/UPLS/VAL/PHU/ER
 oppbevaringsboks                    OPB/VA/REUPBS/PVOBGS -> OP/PVE/VARGS/PVOBGS
 oppbevaringsboksen                  OPB/VA/REUPB/SPVOBGSN -> OP/PVE/VARGS/PVOBG/SEN
-oppbevaringsboksene                 OPB/VA/REUPB/SPVOBGS/TPHE -> OP/PVE/VARGS/PVOBG/SE/TPHE
+oppbevaringsboksene                 OPB/VA/REUPB/SPVOBGS/TPHE -> OP/PVE/VARGS/PVOBG/SE/TPH*E
 oppbevaringsbokser                  OPB/VA/REUPBS/PVORBGS -> OP/PVE/VARGS/PVOBG/SER
 oppbevaringsplass                   OPB/VA/REUPB/SPHRAS -> OP/PVE/VARGS/PHRAS
 oppbevaringsplassen                 OPB/VA/REUPB/SPHRASN -> OP/PVE/VARGS/PHRASN
@@ -29822,7 +29822,7 @@ regningsbunke                       REG/TPHEUPB/SPVUFRPB -> RAEU/TPHEUPBS/PVUFRP
 regningsbunken                      REG/TPH-G/SPVUFRPBN -> RAEU/TPHEUPBS/PVUFRPB/EN
 regningsbunkene                     REG/TPH-G/SPVUFRPBN/E -> RAEU/TPHEUPBS/PVUFRPB/E/TPHE
 regningsbunker                      REG/TPH-GS/PVUFRPB/-R -> RAEU/TPHEUPBS/PVUFRPB/ER
-regningssvarende                    REG/TPH-G/SVAR/TPHE -> RAEU/TPHEUPBS/SVAR/TPHE
+regningssvarende                    REG/TPH-G/SVAR/TPHE -> RAEU/TPHEUPBS/SVAR/TPH*E
 regnskapsanalyse                    REGN/SKA/SPA/TPHA/HROEUS -> RAEUN/SKAPS/AN/HROEUS
 regnskapsanalysen                   REGN/SKA/SPA/TPHA/HROEUSN -> RAEUN/SKAPS/AN/HROEU/SEN
 regnskapsanalysene                  REGN/SKAP/SA/TPHA/HROEUS/TPHE -> RAEUN/SKAPS/AN/HROEU/SE/TPHE
@@ -30703,7 +30703,7 @@ rivningsvedtaka                     REU/TPVH-GS/VED/TA/KA -> REUF/TPH-GS/VE/TA/K
 rivningsvedtakene                   REU/TPVH-GS/VED/TABG/TPHE -> REUF/TPH-GS/VE/TABG/TPHE
 rivningsvedtaket                    REU/TPVH-GS/VED/TABGT -> REUF/TPH-GS/VE/TABG/E
 romfartsmuse                        ROPL/TPART/SPHUS -> ROPL/TPARTS/PHU/SE
-romfartsmusea                       ROPL/TPART/SPHUS/A -> ROPL/TPARTS/PHU/SE/A
+romfartsmusea                       ROPL/TPART/SPHUS/A -> ROPL/TPARTS/PHU/SE/A*
 romfartsmuseene                     ROPL/TPART/SPHU/SE/TPHE -> ROPL/TPARTS/PHUS/E/TPHE
 romfartsmuseer                      ROPL/TPART/SPHU/SER -> ROPL/TPARTS/PHU/SE/ER
 romfartsmuseet                      ROPL/TPART/SPHU/SET -> ROPL/TPARTS/PHU/SET
@@ -30740,7 +30740,7 @@ ryggmargsreflekser                  ROEUG/PHARGS/RE/TPHRERBGS -> ROEUG/PHARGS/RE
 ryggmargsskadd                      ROEUG/PHARG/SKAD -> ROEUG/PHARGS/SKAD
 ryggmargsskadde                     ROEUG/PHARG/SKA/TKE -> ROEUG/PHARGS/SKAD/TKE
 ryggmargsskade                      ROEUG/PHARG/SKA/TK*E -> ROEUG/PHARGS/SKA/TKE
-ryggmargsskadede                    ROEUG/PHARG/SKAD/TKE -> ROEUG/PHARGS/SKA/TKE/TKE
+ryggmargsskadede                    ROEUG/PHARG/SKAD/TKE -> ROEUG/PHARGS/SKA/TKE/TK*E
 ryggmargsskaden                     ROEUG/PHARG/SKA/TKEN -> ROEUG/PHARGS/SKADN
 ryggmargsskadene                    ROEUG/PHARG/SKADN -> ROEUG/PHARGS/SKAD/TPHE
 ryggmargsskader                     ROEUG/PHARG/SKA/TKER -> ROEUG/PHARGS/SKARD
@@ -32972,7 +32972,7 @@ sikringsbestemmelsene               SEU/KREUPBS/STPVEPL/SHRE/TPHE -> SEUBG/R-GS/
 sikringsbestemmelser                SEU/KR-GS/PVE/STEPL/ERLS -> SEUBG/R-GS/PVE/STEPL/SER
 sikringsboks                        SEU/KR-GS/PVOBGS -> SEUBG/R-GS/PVOBGS
 sikringsboksen                      SEUBG/R-GS/PVOBGSN -> SEUBG/R-GS/PVOBG/SEN
-sikringsboksene                     SEUBG/R-GS/PVOBGSN/E -> SEUBG/R-GS/PVOBG/SE/TPHE
+sikringsboksene                     SEUBG/R-GS/PVOBGSN/E -> SEUBG/R-GS/PVOBG/SE/TPH*E
 sikringsbokser                      SEUBG/R-GS/PVORBGS -> SEUBG/R-GS/PVOBG/SER
 sikringsdom                         SEU/KR-GS/TKOPL -> SEUBG/R-GS/TKOPL
 sikringsdommen                      SEUBG/R-GS/TKOPLN -> SEUBG/R-GS/TKOPL/-N
@@ -33255,7 +33255,7 @@ sjøfartsministre                    SHOU/TPART/SPHEU/TPHEU/STRE -> SHOU/TPARTS/
 sjøfartsministrene                  SHOU/TPART/SPHEU/TPHEU/STREN -> SHOU/TPARTS/PHEU/TPHEU/STREN
 sjøfartsministrer                   SHOU/TPART/SPHEU/TPHEU/STRER -> SHOU/TPARTS/PHEU/TPHEU/STRER
 sjøfartsmuse                        SHOU/TPART/SPHUS -> SHOU/TPARTS/PHU/SE
-sjøfartsmusea                       SHOU/TPART/SPHUS/A -> SHOU/TPARTS/PHU/SE/A
+sjøfartsmusea                       SHOU/TPART/SPHUS/A -> SHOU/TPARTS/PHU/SE/A*
 sjøfartsmuseene                     SHOU/TPART/SPHU/SE/TPHE -> SHOU/TPARTS/PHUS/E/TPHE
 sjøfartsmuseer                      SHOU/TPART/SPHU/SER -> SHOU/TPARTS/PHU/SE/ER
 sjøfartsmuseet                      SHOU/TPART/SPHU/SET -> SHOU/TPARTS/PHU/SET
@@ -33405,7 +33405,7 @@ skatteutjevningsmidlet              SKAT/AOU/THEF/TPH-GS/PHEULTD -> SKA/TE/U/THE
 skiflygingsbakke                    SKEU/TPHROEU/TKPV-GS/PVABG -> SKEU/TPHR-PBLG/TKPV-GS/PVA/K*E
 skiflygingsbakken                   SKEU/TPHR-PBLG/TKPV-GS/PVABGN -> SKEU/TPHR-PBLG/TKPV-GS/PVABG/KEN
 skiflygingsbakkene                  SKEU/TPHR-PBLG/TKPV-GS/PVABGN/E -> SKEU/TPHR-PBLG/TKPV-GS/PVABG/TPHE
-skiflygingsbakker                   SKEU/TPHR-PBLG/TKPV-GS/PVARBG -> SKEU/TPHR-PBLG/TKPV-GS/PVABG/-R
+skiflygingsbakker                   SKEU/TPHR-PBLG/TKPV-GS/PVARBG -> SKEU/TPHR-PBLG/TKPV-GS/PVABG/*R
 skiflygingsrenn                     SKEU/TPHR-PBLG/TKPV-GS/REN -> SKEU/TPHR-PBLG/TKPV-GS/R*EN
 skiflygingsrenna                    SKEU/TPHROEU/TKPVEURPBS/TPHA -> SKEU/TPHR-PBLG/TKPV-GS/RE/TPHA
 skiflygingsrennene                  SKEU/TPHR-PBLG/TKPV-GS/REN/TPHE -> SKEU/TPHR-PBLG/TKPV-GS/RE/TPHE/TPHE
@@ -34018,7 +34018,7 @@ skogbrukslæren                      SKOG/PVRUBG/SHRAERN -> SKOG/PVRUBGS/HRAE/RE
 skogbrukslærene                     SKOG/PVRUBG/SHRAER/TPHE -> SKOG/PVRUBGS/HRAE/RE/TPH*E
 skogbrukslærer                      SKOG/PVRUBG/SHRAE/RER -> SKOG/PVRUBGS/HRAE/RER
 skogbruksmuse                       SKOG/PVRUBG/SPHUS -> SKOG/PVRUBGS/PHU/SE
-skogbruksmusea                      SKOG/PVRUBG/SPHUS/A -> SKOG/PVRUBGS/PHU/SE/A
+skogbruksmusea                      SKOG/PVRUBG/SPHUS/A -> SKOG/PVRUBGS/PHU/SE/A*
 skogbruksmuseene                    SKOG/PVRUBG/SPHU/SE/TPHE -> SKOG/PVRUBGS/PHUS/E/TPHE
 skogbruksmuseer                     SKOG/PVRUBG/SPHU/SER -> SKOG/PVRUBGS/PHU/SE/ER
 skogbruksmuseet                     SKOG/PVRUBG/SPHU/SET -> SKOG/PVRUBGS/PHU/SET
@@ -34226,7 +34226,7 @@ slokningsarbeidet                   SHRO/TKPHEUPB/SAR/PVAEUTD -> SHRO/TKPH-GS/AR
 slottsbakke                         SHROT/SPVA/KE -> SHROTS/PVA/K*E
 slottsbakken                        SHROTS/PVA/KEN -> SHROTS/PVABG/KEN
 slottsbakkene                       SHROT/SPVABG/TPHE -> SHROTS/PVABG/TPHE
-slottsbakker                        SHROT/SPVA/KER -> SHROTS/PVABG/-R
+slottsbakker                        SHROT/SPVA/KER -> SHROTS/PVABG/*R
 slottsbalkong                       SHROT/SPVAL/KOPB -> SHROTS/PVAL/KOPB
 slottsbalkongen                     SHROT/SPVAL/KOPBN -> SHROTS/PVAL/KOPB/EN
 slottsbalkongene                    SHROT/SPVAL/KOPB/TPHE -> SHROTS/PVAL/KOPB/TPHE
@@ -34272,7 +34272,7 @@ slottsmuren                         SHROT/SPHU/REN -> SHROTS/PHU/REN
 slottsmurene                        SHROT/SPHUR/TPHE -> SHROTS/PHU/RE/TPHE
 slottsmurer                         SHROT/SPHU/RER -> SHROTS/PHU/RER
 slottsmuse                          SHROT/SPHU/SE -> SHROTS/PHU/SE
-slottsmusea                         SHROT/SPHUS/A -> SHROTS/PHU/SE/A
+slottsmusea                         SHROT/SPHUS/A -> SHROTS/PHU/SE/A*
 slottsmuseene                       SHROT/SPHU/SE/TPHE -> SHROTS/PHUS/E/TPHE
 slottsmuseer                        SHROT/SPHU/SER -> SHROTS/PHU/SE/ER
 slottsmuseet                        SHROT/SPHU/SET -> SHROTS/PHU/SET
@@ -34290,7 +34290,7 @@ slottsruinen                        SHROT/SRU/EU/TPHEN -> SHROTS/RU/EU/TPHEN
 slottsruinene                       SHROT/SRU/EUN/TPHE -> SHROTS/RU/EUN/TPHE
 slottsruiner                        SHROT/SRU/EURN -> SHROTS/RU/EU/TPHER
 slottstappede                       SHROT/STAP/TKE -> SHROTS/TA/PE/TK*E
-slottstappet                        SHROT/STA/PET -> SHROTS/TAP/-T
+slottstappet                        SHROT/STA/PET -> SHROTS/TAP/*T
 slottstappete                       SHROT/STAP/TE -> SHROTS/TAP/E/T*E
 slottsvakt                          SHROT/SVABGT -> SHROTS/VABGT
 slottsvakta                         SHROT/SVABG/TA -> SHROTS/VABG/TA
@@ -35091,7 +35091,7 @@ spørsmålsrunder                     SPOUR/SPHAUL/SRUN/TKER -> SP-PLS/RUN/TKER
 spørsmålsstiller                    SPOUR/SPHAUL/STEU/HRER -> SP-PLS/STEUL/HRER
 spørsmålsstillere                   SPOUR/SPHAUL/STEUL/RE -> SP-PLS/STEUL/RE
 spørsmålsstilleren                  SPOUR/SPHAULS/STEU/HRERN -> SP-PLS/STEU/HRERN
-spørsmålsstillerne                  SPOUR/SPHAUL/STEUL/TPHRE -> SP-PLS/STEU/HRER/TPHE
+spørsmålsstillerne                  SPOUR/SPHAUL/STEUL/TPHRE -> SP-PLS/STEU/HRER/TPH*E
 spørsmålsstilling                   SPOUR/SPHAULS/TEULG -> SP-PLS/STEULG
 spørsmålsstillinga                  SPOUR/SPHAUL/STEU/HR-G/A -> SP-PLS/STEU/HREUPB/A
 spørsmålsstillingen                 SPOUR/SPHAUL/STEU/HR-GN -> SP-PLS/STEUL/TKPVEN
@@ -37079,7 +37079,7 @@ treningsarbeidet                    TRE/TPHEUPB/SAR/PVAEUTD -> TRE/TPHEUPBS/ARB/
 treningsbakke                       TRE/TPHEUPB/SPVABG -> TRE/TPHEUPBS/PVA/K*E
 treningsbakken                      TRE/TPH-G/SPVABGN -> TRE/TPHEUPBS/PVABG/KEN
 treningsbakkene                     TRE/TPHEUPB/SPVABGN -> TRE/TPHEUPBS/PVABG/TPHE
-treningsbakker                      TRE/TPH-G/SPVARBG -> TRE/TPHEUPBS/PVABG/-R
+treningsbakker                      TRE/TPH-G/SPVARBG -> TRE/TPHEUPBS/PVABG/*R
 treningsbane                        TREPBS/PVA/TPHE -> TRE/TPHEUPBS/PVAN
 treningsbanen                       TREPBS/PVA/TPHEN -> TRE/TPHEUPBS/PVA/TPHEN
 treningsbanene                      TRE/TPH-G/SPVAN/TPHE -> TRE/TPHEUPBS/PVAN/TPHE
@@ -37591,7 +37591,7 @@ tvangsinnleggelse                   TVAPBSN/HRE/TKPVEL/SE -> TVAPBS/EUN/HREG/SE
 tvangsinnleggelsen                  TVAPBSN/HRE/TKPVEL/SEN -> TVAPBS/EUN/HREG/SE/-N
 tvangsinnleggelsene                 TVAPBSN/HRE/TKPVELS/TPHE -> TVAPBS/EUN/HREG/SE/TPHE
 tvangsinnleggelser                  TVAPBSN/HRE/TKPVEL/SER -> TVAPBS/EUN/HREG/SE/-R
-tvangsinnleggende                   TVAPBSN/HRE/TKPVE/TPHE -> TVAPBS/EUN/HREG/TPHE
+tvangsinnleggende                   TVAPBSN/HRE/TKPVE/TPHE -> TVAPBS/EUN/HREG/TPH*E
 tvangsinnlegger                     TVAPB/SEUN/HRERG -> TVAPBS/EUN/HRE/TKPVER
 tvangsinnlegges                     TVAPB/SEUN/HREGS -> TVAPBS/EUN/HRE/TKPVES
 tvangsinnlegging                    TVAPBSN/HRE/TKPVEUPB -> TVAPBS/EUN/HRE/TKPV-G
@@ -37664,7 +37664,7 @@ tvangssalgene                       TVAPBS/ALG/TPHE -> TVAPBS/SAL/TKPVE/TPHE
 tvangssalget                        TVAPB/SAL/TKPVET -> TVAPBS/SAL/TKPVE
 tvangssend                          TVAPB/SEDN -> TVAPBS/S*EN
 tvangssende                         TVAPBS/E/TPHE -> TVAPBS/SEN/E
-tvangssendende                      TVAPBSN/TKEN/TKE -> TVAPBS/SE/TPHE/TPHE
+tvangssendende                      TVAPBSN/TKEN/TKE -> TVAPBS/SE/TPHE/TPH*E
 tvangssender                        TVAPB/SEN/TKER -> TVAPBS/SERN
 tvangssendes                        TVAPB/SEN/TKES -> TVAPBS/SESN
 tvangssending                       TVAPB/SEGDN -> TVAPBS/SEN/-G
@@ -37850,7 +37850,7 @@ ulveparet                           UL/VE/PART -> UL/VE/PAR/E
 ulveskinn                           UL/VE/SKEUN -> UL/VE/SHEUN
 ulveskinna                          UL/VE/SKEU/TPHA -> UL/VE/SKEU/TPHA
 ulveskinnene                        UL/VE/SKEUN/TPHE -> UL/VE/SKEU/TPHE/TPHE
-ulveskinnet                         UL/VE/SKEUTN -> UL/VE/SKEU/TPHE
+ulveskinnet                         UL/VE/SKEUTN -> UL/VE/SKEU/TPH*E
 ulvestamme                          UL/VE/STAPL -> UL/VE/STAPL/PHE
 ulvestammer                         UL/VE/STARPL -> UL/VE/STARPL
 ulvetid                             UL/VE/TEUD -> UL/VE/TEUD
@@ -39900,7 +39900,7 @@ utvisningsbenkene                   *U/TVEU/STPH-GS/PVEFRPB/TPHE -> UT/VEUS/TPH-
 utvisningsbenker                    *U/TVEU/STPH-GS/PVEFRPB/-R -> UT/VEUS/TPH-GS/PVEFRPB/ER
 utvisningsboks                      UFT/STPHEUPBS/PVOBGS -> UT/VEUS/TPH-GS/PVOBGS
 utvisningsboksen                    *U/TVEU/STPH-GS/PVOBGSN -> UT/VEUS/TPH-GS/PVOBG/SEN
-utvisningsboksene                   *U/TVEU/STPH-GS/PVOBGSN/E -> UT/VEUS/TPH-GS/PVOBG/SE/TPHE
+utvisningsboksene                   *U/TVEU/STPH-GS/PVOBGSN/E -> UT/VEUS/TPH-GS/PVOBG/SE/TPH*E
 utvisningsbokser                    *U/TVEU/STPH-GS/PVORBGS -> UT/VEUS/TPH-GS/PVOBG/SER
 utvisningsordre                     UFT/STPHEUPB/SOR/TKRE -> UT/VEUS/TPH-GS/OR/TKRE
 utvisningsordren                    UFT/STPHEUPB/SOR/TKREN -> UT/VEUS/TPH-GS/OR/TKREN
@@ -40012,7 +40012,7 @@ varetektsfengsl                     VAR/TEBGT/STPEPBLS -> VAR/TEBGTS/TPEPBLS
 varetektsfengsla                    VAR/TEBGT/STPEPB/SHRA -> VAR/TEBGTS/TPEPB/SHRA
 varetektsfengsle                    VAR/TEBGT/STPEPB/SHRE -> VAR/TEBGTS/TPEPB/SHRE
 varetektsfengslede                  VA/RE/TEBGTS/TPEPB/SHRED -> VAR/TEBGTS/TPEPB/SHRE/TKE
-varetektsfengslende                 VA/RE/TEBGTS/TPEPB/SHREN -> VAR/TEBGTS/TPEPBLS/TPHE
+varetektsfengslende                 VA/RE/TEBGTS/TPEPB/SHREN -> VAR/TEBGTS/TPEPBLS/TPH*E
 varetektsfengslene                  VA/RE/TEBGT/STPEPBLS/TPHE -> VAR/TEBGTS/TPEPB/SHRE/TPHE
 varetektsfengsler                   VA/RE/TEBGT/STPERPBLS -> VAR/TEBGTS/TPEPB/SHRER
 varetektsfengsles                   VAR/TEBGT/STPEPB/SHRES -> VAR/TEBGTS/TPEPB/SHRES
