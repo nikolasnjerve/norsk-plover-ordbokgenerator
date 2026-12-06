@@ -85,7 +85,7 @@ UTLYD = {
     "lj": ["PBLG"],               # som j: detalj = TKE/TAPBLG
     "lm": ["*PL"],                # film = TP*EUPL (konflikter løses manuelt, se MANUELL_KONFLIKT)
     "k": ["BG"], "m": ["PL"], "ng": ["PB"], "sj": ["RB"], "kj": ["FP"],
-    "rv": ["FRB"], "nk": ["FRPB"], "j": ["PBLG"],
+    "rv": ["FRB"], "nk": ["PBG", "FRPB"], "j": ["PBLG"],
     "sk": ["BGS"], "x": ["BGS"],  # sex = SEBGS (som seks)
     "nst": ["SZ"],  # som i Vipe: kunst = KUSN, gevinst = TKPVE/VEUSN
     "z": ["S"],                   # jazz = SKWRAS (som jass)
