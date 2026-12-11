@@ -163,5 +163,6 @@ def javelin_yaml():
     for tast, endelse in JAVELIN_AUTO_SUFFIX:
         ut.append(f'    - key: "{tast}"')
         ut.append(f'      suffix: "{{^{endelse}}}"')
+    ut.append("  reverse-suffix: []")  # kreves av Firmware Builder på lim.au
     ut.append("  reverse-auto-suffix: []")
     return "\n".join(ut) + "\n"
