@@ -1,0 +1,34 @@
+# Utenlandske stavemåter som tok slaget fra et vanligere norsk ord (doctor/doktor).
+# Brukes med --utelat i lag_ordliste.py.
+athenere
+atheneren
+backen
+backene
+bauxitt
+bauxitten
+bauxitter
+braathen
+claus
+disc
+discen
+discene
+discer
+doctor
+doctoren
+doctorene
+doctores
+gazza
+mix
+mixen
+mixene
+mixer
+racka
+swingen
+swinger
+thornen
+thornene
+thorner
+zink
+zinken
+zinkene
+zinker
