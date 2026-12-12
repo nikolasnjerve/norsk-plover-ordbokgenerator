@@ -7,6 +7,17 @@ Plover alltid velger den lengste oppføringen. Skriptet gir slike ord det først
 fra reglene som ikke har samme problem (eller * i siste slag).
 
     python frasekonflikter.py norsk_ordbank.json --vipe vipe_hoved-ordbok.json -o norsk_ordbank.json
+
+Med --tale (en frekvensliste for talespråk, f.eks. no_50k.txt fra OpenSubtitles) sjekkes også
+ordpar i daglig tale, og ikke bare funksjonsord:
+
+- ord 1 er blant de --tale-ord1 vanligste ordene (1000), ord 2 blant de --tale-ord2 vanligste (10000)
+- oppslaget er «ord 1 + ord 2» (VEU/KE = vikke skjuler «vi ikke»), eller «ord 1 + begynnelsen av
+  ord 2»: TKU/HRES = dulles gjør at «du leste» (TKU + HRES/TE) blir «dulles te»
+- ordet i oppslaget er selv ikke blant de --tale-ord2 vanligste; vanlige ord (også, etterpå) beholdes
+
+    python frasekonflikter.py norsk_ordbank.json --vipe vipe_hoved-ordbok.json --uttale uttale_nb.tsv \\
+        --tale no_50k.txt -o norsk_ordbank.json
 """
 
 import argparse
@@ -48,10 +59,67 @@ def skjuler_ordpar(slag, alle, funksjonsord, rang=None):
     return None
 
 
-def nytt_slag(ord_, gammelt, brukt, alle, funksjonsord):
+def les_tale(sti):
+    """Rang i en frekvensliste for talespråk («ord antall» per linje, vanligst først)."""
+    rang = {}
+    with open(sti, encoding="utf-8") as f:
+        for i, linje in enumerate(f, 1):
+            deler = linje.split()
+            if deler:
+                rang.setdefault(deler[0].lower(), i)
+    return rang
+
+
+class Tale:
+    """Ordpar i daglig tale som et oppslag på flere slag skjuler."""
+
+    def __init__(self, rang, alle, ord1=1000, ord2=10000):
+        self.rang, self.alle, self.ord1, self.ord2 = rang, alle, ord1, ord2
+        self.prefiks = {}  # slag-begynnelse -> vanligste ord i daglig tale som begynner slik
+        for slag, tekst in alle.items():
+            r = self.r(tekst)
+            if r > ord2:
+                continue
+            biter = slag.split("/")
+            for j in range(1, len(biter)):
+                p = "/".join(biter[:j])
+                if r < self.prefiks.get(p, ("", 10 ** 9))[1]:
+                    self.prefiks[p] = (tekst, r)
+
+    def r(self, tekst):
+        return self.rang.get(tekst.lower(), 10 ** 9) if tekst and tekst.isalpha() else 10 ** 9
+
+    def daglig(self, tekst):
+        return self.r(tekst) <= self.ord2
+
+    def skjuler(self, slag, ord_=None):
+        """(ord 1, ord 2) hvis slaget skjuler et ordpar i daglig tale, ellers None."""
+        if ord_ is not None and self.daglig(ord_):
+            return None
+        biter = slag.split("/")
+        beste = None
+        for i in range(1, len(biter)):
+            forran = self.alle.get("/".join(biter[:i]))
+            if not forran or self.r(forran) > self.ord1:
+                continue
+            rest = "/".join(biter[i:])
+            kand = []
+            etter = self.alle.get(rest)
+            if etter and self.daglig(etter) and (ord_ is None or (forran + etter).lower() != ord_.lower()):
+                kand.append((etter, self.r(etter)))
+            if rest in self.prefiks:
+                kand.append(self.prefiks[rest])
+            for etter, r in kand:
+                if beste is None or self.r(forran) + r < self.r(beste[0]) + self.r(beste[1]):
+                    beste = (forran, etter)
+        return beste
+
+
+def nytt_slag(ord_, gammelt, brukt, alle, funksjonsord, tale=None):
     for slag, _, _ in G.kandidater_for(ord_.lower())[1]:
         tekst = "/".join(G.slag_tekst(k) for k in slag)
-        if tekst != gammelt and tekst not in brukt and not skjuler_ordpar(tekst, alle, funksjonsord):
+        if (tekst != gammelt and tekst not in brukt and not skjuler_ordpar(tekst, alle, funksjonsord)
+                and not (tale and tale.skjuler(tekst))):
             return tekst
     # * i siste slag
     deler = gammelt.split("/")
@@ -59,7 +127,7 @@ def nytt_slag(ord_, gammelt, brukt, alle, funksjonsord):
     stjerne = G.tolk_slag("*")
     if siste and stjerne:
         tekst = "/".join(deler[:-1] + [G.slag_tekst(siste[0] | stjerne[0])])
-        if tekst not in brukt:
+        if tekst not in brukt and not (tale and tale.skjuler(tekst)):
             return tekst
     return None
 
@@ -70,6 +138,9 @@ def main():
     ap.add_argument("--vipe", action="append", default=[])
     ap.add_argument("--funksjonsord", default="uten_endelse.txt", help="uten_endelse.txt fra Vipe")
     ap.add_argument("--uttale", help="uttale_nb.tsv (samme som da ordboken ble laget)")
+    ap.add_argument("--tale", help="frekvensliste for talespråk (no_50k.txt fra OpenSubtitles)")
+    ap.add_argument("--tale-ord1", type=int, default=1000, help="ord 1 må være blant så mange vanligste")
+    ap.add_argument("--tale-ord2", type=int, default=10000, help="ord 2 må være blant så mange vanligste")
     ap.add_argument("-o", "--ut")
     a = ap.parse_args()
     if a.uttale:
@@ -83,12 +154,15 @@ def main():
             andre.update(json.load(f))
     alle = {**ordbok, **andre}
     brukt = set(alle)
+    tale = Tale(les_tale(a.tale), alle, a.tale_ord1, a.tale_ord2) if a.tale else None
     endringer, uten = [], []
     for slag, ord_ in sorted(ordbok.items()):
-        par = skjuler_ordpar(slag, alle, rang)
+        if andre.get(slag, ord_) != ord_:
+            continue  # Vipe har sitt eget ord på slaget; det er det Plover bruker
+        par = skjuler_ordpar(slag, alle, rang) or (tale and "/" in slag and tale.skjuler(slag, ord_))
         if not par:
             continue
-        nytt = nytt_slag(ord_, slag, brukt, alle, rang)
+        nytt = nytt_slag(ord_, slag, brukt, alle, rang, tale)
         if nytt:
             endringer.append((slag, nytt, ord_, par))
             brukt.add(nytt)

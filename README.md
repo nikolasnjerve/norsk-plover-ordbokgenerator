@@ -181,6 +181,20 @@ har det, kan + T = kan ta.
 
       python frasekonflikter.py norsk_ordbank.json --vipe vipe_hoved-ordbok.json --uttale uttale_nb.tsv -o norsk_ordbank.json
 
+  Med `--tale tale_no_50k.txt` sjekkes også ordpar i daglig tale. Plover velger alltid det lengste
+  oppslaget, så `TKU/HRES` = dulles gjør at «du leste» (`TKU` + `HRES/TE`) blir «dulles te». Et ord
+  må vike når det skjuler et ordpar der ord 1 er blant de 1000 vanligste ordene i tale og ord 2 blant
+  de 10 000 vanligste (`--tale-ord1`, `--tale-ord2`), og ordet selv ikke er blant de 10 000 vanligste.
+  Det gjelder både når ord 2 står helt i oppslaget (`VEU/KE` = vikke skjuler «vi ikke») og når
+  oppslaget slutter med begynnelsen av ord 2 (dulles). Sammensetninger (også, etterpå) og vanlige ord
+  beholdes. Ord med eget slag i Vipe-ordboken endres ikke; de står ikke i rapporten.
+
+      python frasekonflikter.py norsk_ordbank.json --vipe vipe_hoved-ordbok.json --uttale uttale_nb.tsv --tale tale_no_50k.txt -o norsk_ordbank.json
+
+  `tale_no_50k.txt` er de 50 000 vanligste ordene i norske undertekster fra OpenSubtitles 2018
+  ([FrequencyWords](https://github.com/hermitdave/FrequencyWords), Hermit Dave, CC BY-SA 4.0).
+  Undertekster ligger nærmere samtale enn avistekst, så lista brukes som mål på daglig tale.
+
 ## Forstavelser for sammensatte ord (binde-s og binde-e)
 
 `lag_forstavelser.py` lager oppføringer som limer neste ord på, for forledd som står i minst fem
@@ -334,4 +348,4 @@ som stopper dem (f.eks. rock: ck sist).
 
 ## Lisens
 
-MIT, se `LICENSE`.
+MIT, se `LICENSE`. Unntak: `tale_no_50k.txt` er CC BY-SA 4.0 (Hermit Dave, FrequencyWords, fra OpenSubtitles).
