@@ -22,7 +22,7 @@ python3 generator.py ordliste.txt norsk.json
 1. Sett sammen ordlisten fra frekvenslisten (arket «frekvens …» i `ordlister.xlsx`), lemmalisten
    og eventuelt fullformslisten (alle bøyningsformer) fra Norsk ordbank:
    ```
-   python lag_ordliste.py ordlister.xlsx lemma.txt ordliste.txt --fullform fullformsliste.txt --utelat engelske_ord.txt --utelat nynorske_ord.txt --utelat gamle_og_dialektord.txt --frekvens 1gram_nob_abc.srt --min-frekvens 20
+   python lag_ordliste.py ordlister.xlsx lemma.txt ordliste.txt --fullform fullformsliste.txt --utelat engelske_ord.txt --utelat nynorske_ord.txt --utelat gamle_og_dialektord.txt --utelat utenlandske_stavemaater.txt --frekvens 1gram_nob_abc.srt --min-frekvens 20
    ```
    Rekkefølgen: ordene i frekvenslisten, så bøyningsformene av disse, så resten av ordbanken
    (hver grunnform fulgt av sine bøyningsformer). Uten `--fullform` blir det bare grunnformer.
@@ -194,6 +194,11 @@ har det, kan + T = kan ta.
   `tale_no_50k.txt` er de 50 000 vanligste ordene i norske undertekster fra OpenSubtitles 2018
   ([FrequencyWords](https://github.com/hermitdave/FrequencyWords), Hermit Dave, CC BY-SA 4.0).
   Undertekster ligger nærmere samtale enn avistekst, så lista brukes som mål på daglig tale.
+- `utenlandske_stavemaater.txt`: utenlandske stavemåter som tok slaget fra et vanligere norsk ord.
+  Generatoren skriver etter uttalen, så «doctor» og «doktor» fikk samme slag (`TKOBG/TOR`), og fordi
+  doktor har en egen forkortelse i Vipe, gikk slaget til doctor. Ordene i lista utelates
+  (`lag_ordliste.py --utelat`), og det norske ordet får slaget. Vanlige lånord (hacker, jazz, rock,
+  quiz, machete) står ikke i lista: de beholdes når de er vanligere i tale enn den norske formen.
 
 ## Forstavelser for sammensatte ord (binde-s og binde-e)
 
